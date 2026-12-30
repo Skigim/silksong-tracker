@@ -10,3 +10,6 @@ pins/
 removed.json
 removed.tmp
 settings.json
+
+# Built by build_helper.py
+silksong-live.zip

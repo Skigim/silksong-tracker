@@ -495,8 +495,8 @@ export function makeTracker(DATA, GATES, CLIMBS) {
   }
 
   /** Visited rooms, shown rooms, room records, and pickups with their status. */
-  function found(save, everything) {
-    const pd = save.playerData, visited = new Set(pd.scenesVisited.map(s => s.toLowerCase())), shown = everything ? new Set(ROOM_CASE.keys()) : visited;
+  function found(save, everything, walked) {
+    const pd = save.playerData, visited = new Set([...pd.scenesVisited, ...walked].map(s => s.toLowerCase())), shown = everything ? new Set(ROOM_CASE.keys()) : visited;
     for (const name of Object.entries(DATA.act3.with).filter(([, others]) => others.every(o => visited.has(o.toLowerCase()))).map(([name]) => name.toLowerCase())) visited.add(name); // pieces the game reveals along with other rooms
     const records = list => new Map(list.map(e => [node(e.SceneName.toLowerCase(), e.ID), e.Value]));
     const bools = records(save.sceneData.persistentBools.serializedList), hits = records(save.sceneData.persistentInts.serializedList);
@@ -532,11 +532,28 @@ export function makeTracker(DATA, GATES, CLIMBS) {
     return {visited, shown, bools, pickups};
   }
 
-  /** Everything the page draws. origin is a room to start from, target a place to lead to; been keeps routes to visited rooms, ride allows stations, everything lifts the spoiler filter. */
-  function state(save, {origin = null, target = null, been = false, ride = false, everything = false} = {}) {
-    const pd = save.playerData, {visited, shown, bools, pickups} = found(save, everything), last = startIn(pd.respawnScene, pd.respawnMarkerName);
-    let start = origin ? startIn(origin) : last;
-    if (start && last && start[0] === last[0]) start = last;
+  const SIDE_ROOMS = sideRooms();
+
+  /** Rooms the map lacks -> the one mapped door that leads to them, such as Bone Bottom's station. */
+  function sideRooms() {
+    const ways = new Map();
+    for (const d of DATA.doors) if (d[2] && d[2] !== '[dynamic]' && !ROOM_CASE.has(d[2].toLowerCase()) && has(DATA.size, d[0]) && has(DATA.rooms, d[0])) ways.set(d[2].toLowerCase(), [...ways.get(d[2].toLowerCase()) ?? [], d]);
+    return new Map([...ways].filter(([, doors]) => doors.length === 1).map(([room, [door]]) => [room, door]));
+  }
+
+  /** The game's {slot, room, x, y} with its place on the map as at, which is null in a room the map lacks. mapped is the room to count as visited, if any. */
+  function place(spot) {
+    const room = ROOM_CASE.get(spot.room.toLowerCase()), door = room ? null : SIDE_ROOMS.get(spot.room.toLowerCase());
+    if (door) return {...spot, at: toMap(door[0], door[4], door[5]), room: door[0], x: door[4], y: door[5], inside: spot.room, mapped: null}; // stand at the door while inside
+    return {...spot, at: has(DATA.size, room) ? toMap(room, spot.x, spot.y) : null, room: room ?? spot.room, mapped: room ?? null};
+  }
+
+  /** Everything the page draws. here is a result of place, and walked the rooms entered since the save was made. origin is a room to start from, target a place to lead to; been keeps routes to visited rooms, ride allows stations, everything lifts the spoiler filter. */
+  function state(save, {origin = null, target = null, been = false, ride = false, everything = false, here = null, walked = []} = {}) {
+    const pd = save.playerData, {visited, shown, bools, pickups} = found(save, everything, walked), last = startIn(pd.respawnScene, pd.respawnMarkerName);
+    const tracking = !origin && !!here?.at;
+    let start = tracking ? [here.room, [here.x, here.y], false] : origin ? startIn(origin) : last;
+    if (!tracking && start && last && start[0] === last[0]) start = last;
     const ways = new Passages(pd, bools, visited), allowed = new Set(been && start ? [...visited, start[0].toLowerCase()] : shown), stops = ride ? stations(pd) : [];
     if (!pd.blackThreadWorld) for (const name of DATA.act3.in) allowed.delete(name.toLowerCase()); // the ruins do not exist before Act 3
     const lead = list => start ? guide(pd, visited, allowed, list, start, ways, stops) : [];
@@ -547,10 +564,10 @@ export function makeTracker(DATA, GATES, CLIMBS) {
     const rooms = Object.entries(DATA.rooms).filter(([name]) => shown.has(name.toLowerCase())).map(([name, r]) => [name, ...r, visited.has(name.toLowerCase())]);
     const pick = from => Object.fromEntries(rooms.filter(([name]) => has(from, name)).map(([name]) => [name, from[name]]));
     const pins = mapPins(pd, bools, visited, everything), stores = shops(pd, visited, everything);
-    return {rev: crc32(JSON.stringify([pins, stores, pickups, rooms])), percent: pd.completionPercentage, playTime: pd.playTime, here: pd.respawnScene, live: false,
+    return {rev: crc32(JSON.stringify([pins, stores, pickups, rooms])), percent: pd.completionPercentage, playTime: pd.playTime, here: pd.respawnScene, live: tracking,
       target: target && lead([target])[0] || null, start: start && [start[0], ...toMap(start[0], ...start[1]), start[2]], guide: lead(pickups), rooms, pins, shops: stores,
       art: pick(DATA.art), parent: pick(PARENT), pickups, act3: {on: !!pd.blackThreadWorld, out: DATA.act3.out, in: DATA.act3.in}};
   }
 
-  return {state};
+  return {state, place};
 }

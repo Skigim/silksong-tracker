@@ -14,9 +14,9 @@ import {readFileSync} from 'node:fs';
 import {makeTracker} from './logic.js';
 import {decode, newest} from './save.js';
 const read = name => JSON.parse(readFileSync(name, 'utf8')), {states, files} = JSON.parse(readFileSync(0, 'utf8'));
-const {state} = makeTracker(read('data.json'), read('gates.json'), read('climbs.json'));
+const {state, place} = makeTracker(read('data.json'), read('gates.json'), read('climbs.json'));
 const bytes = text => new Uint8Array(Buffer.from(text, 'base64'));
-const out = {states: states.map(([save, options]) => state(save, options)), files: [], newest: null};
+const out = {states: states.map(([save, {spot, ...options}]) => state(save, {...options, here: spot && place(spot)})), files: [], newest: null};
 for (const f of files) out.files.push(await decode(bytes(f.data)).catch(() => null));
 out.newest = await newest(files.map(f => ({size: 1, lastModified: f.date, arrayBuffer: async () => bytes(f.data).buffer})));
 process.stdout.write(JSON.stringify(out));
@@ -93,10 +93,13 @@ class Page(Isolated):
 
     def python(self, save, options):
         """What tracker.py makes of a save, without the parts that only a running server has."""
-        self.swap(tracker, 'load_slot', lambda slot: (0, save))  # these three stand in for the save folder, the settings and the running game
+        self.swap(tracker, 'load_slot', lambda slot: (0, save))  # these stand in for the save folder, the settings and the running game
         self.swap(tracker, 'show_all', lambda: options['everything'])
-        self.swap(tracker, 'here_now', lambda: None)
+        self.swap(tracker.live, 'position', lambda: options.get('spot'))
         self.swap(tracker.live, 'progress', lambda: None)
+        self.swap(tracker, 'LAST_SPOT', [None, 0])
+        self.swap(tracker, 'WALKED', {1: {room.lower() for room in options.get('walked', ())}})
+        self.swap(tracker, 'SEEN', {})
         to = options['target'] and {'label': '', 'zone': '', 'marker': None, 'status': 'left', **options['target']}
         out = json.loads(json.dumps(tracker.state(1, options['origin'], to, options['been'], options['ride'])))
         for p in out['pickups']:
@@ -131,6 +134,16 @@ class Page(Isolated):
         r = random.Random(1)
         saves = [random_save(r) for _ in range(int(os.environ.get('CASES', 8)))]
         self.compare([(save, random_options(r, save)) for save in saves])
+
+    def test_live_position(self):
+        r, cases = random.Random(3), []
+        for room in [*r.sample(sorted(D['size']), 6), *r.sample(sorted(tracker.SIDE_ROOMS), 2), 'Not_A_Room']:
+            save = random_save(r)
+            w, h = D['size'].get(room, (40, 40))
+            spot = {'slot': 1, 'room': room.upper(), 'x': r.uniform(0, w), 'y': r.uniform(0, h)}
+            walked = r.sample(sorted(D['rooms']), 3) + ([room] if room in D['rooms'] else [])
+            cases += [(save, random_options(r, save) | {'spot': spot, 'walked': walked, 'origin': origin}) for origin in (None, 'Tut_01')]
+        self.compare(cases)
 
     def test_saves_on_this_computer(self):
         cases, r = [], random.Random(2)

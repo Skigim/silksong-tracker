@@ -12,7 +12,9 @@ i.taken{background:#6f7a88}i.left{background:#ffb454}i.unknown{background:#7fb4e
 </style></head><body><svg id="map" aria-label="Map of rooms and pickups"></svg>
 <button id="side" aria-controls="panel" aria-expanded="true">Hide panel</button><div id="card" hidden><small id="ckind"></small><strong id="cname"></strong><span id="cinfo"></span><span id="cstep"></span><div class="why" id="cwhy" hidden></div><button id="cskip"></button> <button id="cshare" title="Copy this item's ID"></button> <button id="cclear">Clear target</button></div><aside id="panel"><h1 class="always">Silksong pickups</h1><p id="info">Loading…</p><p id="err" class="always" role="alert"></p>
 <section id="load" class="always" hidden><p>Load your save to see what you have left to find. It is read in this browser and never uploaded.</p><button id="pick">Choose save files</button> <button id="pickdir">Choose a folder</button><input type="file" id="files" multiple hidden><input type="file" id="folder" webkitdirectory hidden><p id="loaded" role="status"></p>
-<details><summary>Where is my save?</summary><ul><li><strong>Xbox app:</strong> choose this whole folder, or drag it onto the page:<br><code>%LOCALAPPDATA%\Packages\TeamCherry.HollowKnightSilksong_y4jvztpgccj42\SystemAppData\wgs</code></li><li><strong>Steam</strong> (untested): choose user1.dat to user4.dat, in the numbered folder inside:<br><code>%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight Silksong</code></li></ul><p>Paste the path into the address bar of File Explorer to open it. The map shows the save as it was when you loaded it, so load it again after playing.</p></details>
+<details><summary>Where is my save?</summary><ul><li><strong>Xbox app:</strong> choose this whole folder, or drag it onto the page:<br><code>%LOCALAPPDATA%\Packages\TeamCherry.HollowKnightSilksong_y4jvztpgccj42\SystemAppData\wgs</code></li><li><strong>Steam</strong> (untested): choose user1.dat to user4.dat, in the numbered folder inside:<br><code>%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight Silksong</code></li></ul><p>Paste the path into the address bar of File Explorer to open it. The map shows the save as it was when you loaded it, so load it again after playing, or use live tracking.</p></details>
+<p><button id="connect">Connect to the game</button> <span id="linked" role="status"></span></p>
+<details><summary>What is live tracking?</summary><p>The map can follow Hornet and update as you play. This needs Windows and a small program: <a href="silksong-live.zip" download>download live tracking</a>, unzip it and open “Start live tracking”. Then press “Connect to the game”. If your browser asks whether this site may reach your own computer, allow it.</p><p>The program only reads the game. It answers only this page, and nothing leaves your computer.</p></details>
 <label id="alllabel"><input type="checkbox" id="all"> Show rooms I haven't visited (spoilers)</label> <button id="forget">Forget my saves</button></section>
 <p id="liveline"><span id="live">Looking for the game…</span><br><label><input type="checkbox" id="follow" disabled> Follow me</label></p><label>Save slot <select id="slot"><option>1<option>2<option>3</select></label><p><label><input type="checkbox" id="hide"> Hide discovered</label><label id="act3label" hidden><br><input type="checkbox" id="act3"> Act 3 map</label></p><fieldset id="focus"><legend>Focus on <small id="fnote"></small></legend><div class="why" id="kinds"></div><label>Area <select id="area"></select></label> <button id="fclear">Show everything</button></fieldset><fieldset id="pins"><legend>Map pins</legend></fieldset><p><label for="q">Search</label><input type="search" id="q" placeholder="Name, area, room, type or ID" autocomplete="off"><span id="found" role="status"></span></p><section id="target" hidden><h2>Tracking</h2><strong id="tname"></strong><p id="tinfo"></p><div id="tsteps"></div><div id="tstock"></div><div class="why" id="twhy" hidden></div><button id="tskip"></button> <button id="tshare" title="Copy this item's ID"></button> <button id="tclear">Clear target</button></section><div id="near"><h2>Nearest to you</h2><p id="from"></p><button id="bench" hidden>Use last bench</button> <label><input type="checkbox" id="locked"> Include ones I can't reach yet</label> <label><input type="checkbox" id="been"> Only route to or through rooms I've been in</label> <label><input type="checkbox" id="ride"> Use Bellways and the Ventrica</label><ul id="guide"></ul></div><div id="lists"></div></aside>
 <script>
@@ -262,13 +264,56 @@ const aim=(d,old)=>{
   glide={from:jump?to:from,to,start:now,time:Math.min(60,Math.max(30,now-(glide?.start??0)))}};
 const spotAt=t=>{const k=Math.min(1,(t-glide.start)/glide.time);return [0,1].map(i=>glide.from[i]+(glide.to[i]-glide.from[i])*k)};
 let me=null,moved60=false,asked=[0,0],askedAt=0,askedRoom='';
-const feed=TRACKER?new EventSource('live'):{addEventListener(){}};
-feed.onmessage=e=>{const d=JSON.parse(e.data);
+const onSpot=d=>{
   if(!d){if(me){me=null;moved60=true;tick()}return}
   if(String(d.slot)!==$('#slot').value){if(me){me=null;moved60=true}return}
   const first=!me;aim(d,me);me=d;moved60=true;if(first)tick()};
-feed.addEventListener('found',e=>{if(cur&&JSON.parse(e.data)!==cur.rev)tick()});
-feed.onerror=()=>{if(me){me=null;moved60=true}};
+const lost=()=>{spot=null;if(me){me=null;moved60=true}};
+if(TRACKER){
+  const feed=new EventSource('live');feed.onmessage=e=>onSpot(JSON.parse(e.data));feed.onerror=lost;
+  feed.addEventListener('found',e=>{if(cur&&JSON.parse(e.data)!==cur.rev)tick()});
+}
+// Without the tracker, helper.py can send the running game's position and records to this page
+const HELPER='http://127.0.0.1:8766/live',walked={};
+let link=null,playing=null,spot=null,spotAge=0;
+const recordsOf=slot=>playing&&playing.slot===+slot?playing:saves[slot];
+// Once the game closes, its last records stand in for a loaded save
+function keepPlaying(){
+  if(!playing)return;
+  const {slot,save}=playing;saves[slot]={saved:Date.now()/1000,save};playing=null;tick();
+  try{localStorage['save-'+slot]=JSON.stringify(saves[slot])}catch{}
+}
+function onRecords(now){
+  const was=playing;$('#linked').textContent=now?'Connected.':'Connected. Open a save in the game.';
+  if(!now){keepPlaying();lost();return}
+  if(was&&was.slot!==now.slot)keepPlaying();
+  const rooms=new Set(now.save.playerData.scenesVisited),before=recordsOf(now.slot)?.save.playerData.scenesVisited??[];
+  if(before.some(r=>!rooms.has(r)))walked[now.slot]?.clear(); // a new game in the same slot
+  playing={...now,saved:null};
+  if(was?.slot===now.slot)tick();else{showSlots(now.slot);if(spot)onSpot(spot)} // the position may have come first
+}
+function disconnect(note=''){link?.close();link=null;keepPlaying();lost();$('#linked').textContent=note;$('#connect').textContent='Connect to the game';$('#liveline').hidden=true}
+async function connect(){
+  $('#connect').textContent='Disconnect';$('#linked').textContent='Connecting\u2026';
+  const turn=link={close(){this.feed?.close();clearTimeout(this.again)}};let place;
+  try{({place}=await(rules??=loadRules().catch(e=>{rules=null;throw e})))}catch(e){if(link===turn)disconnect('Could not load the map: '+e.message);return}
+  if(link===turn)listen(turn,place);
+}
+function listen(turn,place){
+  const feed=turn.feed=new EventSource(HELPER);
+  feed.onopen=()=>{$('#linked').textContent='Connected. Open a save in the game.';$('#liveline').hidden=false;localStorage.link='1'};
+  feed.onmessage=e=>{const now=JSON.parse(e.data);
+    if(!now){if(Date.now()-spotAge>15000)onSpot(spot=null);return} // a loading screen hides the position for a while
+    spot=place(now);spotAge=Date.now();if(spot.mapped)(walked[spot.slot]??=new Set()).add(spot.mapped);onSpot(spot)};
+  feed.addEventListener('records',e=>onRecords(JSON.parse(e.data)));
+  feed.onerror=async()=>{
+    feed.close();keepPlaying();lost();$('#liveline').hidden=true; // browsers differ on when they retry, so the page does it
+    const access=await helperAccess();if(link!==turn)return;
+    if(access!=='granted')disconnect('Your browser is blocking this. Allow this site to reach your own computer in its site settings, then connect again.');
+    else{$('#linked').textContent='Waiting for live tracking. Is it running?';turn.again=setTimeout(()=>listen(turn,place),3000)}};
+}
+// Chrome asks before a site may reach this computer. Browsers that do not ask do not know the question
+const helperAccess=async()=>{try{return(await navigator.permissions.query({name:'loopback-network'})).state}catch{return 'granted'}};
 function frame(){
   requestAnimationFrame(frame);if(!moved60||!cur||!box)return;moved60=false;
   let dot=svg.querySelector('#you');const now=performance.now(),p=me?.at&&glide?spotAt(now):null;if(p&&now-glide.start<glide.time)moved60=true;$('#follow').disabled=!me;
@@ -295,13 +340,13 @@ const loadRules=async()=>{
   const [{makeTracker},...files]=await Promise.all([import('./logic.js'),...['data.json','gates.json','climbs.json'].map(read)]);
   return {...makeTracker(...await Promise.all(files.map(r=>r.json()))),version:Date.parse(files[0].headers.get('Last-Modified'))||0}};
 async function workOut(target){
-  const slot=+$('#slot').value,{saved,save}=saves[slot],{state,version}=await(rules??=loadRules().catch(e=>{rules=null;throw e}));
-  return {...state(save,{origin,target,been:$('#been').checked,ride:$('#ride').checked,everything:$('#all').checked}),slot,saved,version,removed:stored('removed-'+slot,{})};
+  const slot=+$('#slot').value,{saved,save}=recordsOf(slot),{state,version}=await(rules??=loadRules().catch(e=>{rules=null;throw e}));
+  return {...state(save,{origin,target,been:$('#been').checked,ride:$('#ride').checked,everything:$('#all').checked,here:me&&me.slot===slot?me:null,walked:[...walked[slot]??[]]}),slot,saved,version,removed:stored('removed-'+slot,{})};
 }
 function showSlots(pick){
-  const slots=Object.keys(saves);$('#slot').replaceChildren();for(const n of slots)el('option',{},$('#slot'),n);
+  const slots=Object.keys(playing?{...saves,[playing.slot]:playing}:saves);$('#slot').replaceChildren();for(const n of slots)el('option',{},$('#slot'),n);
   document.body.classList.toggle('empty',!slots.length);for(const id of ['#alllabel','#forget'])$(id).hidden=!slots.length;
-  if(slots.length){$('#slot').value=pick??slots.reduce((a,b)=>saves[b].saved>saves[a].saved?b:a);$('#slot').onchange()}else panel(true);
+  if(slots.length){$('#slot').value=pick??slots.reduce((a,b)=>recordsOf(b).saved>recordsOf(a).saved?b:a);$('#slot').onchange()}else panel(true);
 }
 async function takeFiles(files){
   $('#err').textContent='';$('#loaded').textContent='Reading\u2026';
@@ -327,14 +372,16 @@ if(!TRACKER){
     try{takeFiles((await Promise.all(entries.map(filesIn))).flat())}catch(e){$('#err').textContent='Could not read those files: '+e.message}};
   $('#all').checked=localStorage.all==='1';$('#all').onchange=()=>{localStorage.all=$('#all').checked?'1':'';tick()};
   $('#forget').onclick=()=>{if(!confirm('Forget the saves loaded in this browser, and the items you removed from Nearest? Your game is not touched.'))return;
+    playing=null;link?.close();
     for(const k of Object.keys(localStorage))if(/^(save|removed)-\d$/.test(k))delete localStorage[k];location.reload()};
 }
-async function tick(){if(!TRACKER&&!saves[$('#slot').value])return;const n=++asks;try{const to=target&&{scene:target.scene,x:target.x,y:target.y,needs:target.needs},s=TRACKER?await(await fetch('state?slot='+$('#slot').value+($('#been').checked?'&been=1':'')+($('#ride').checked?'&ride=1':'')+(origin?`&room=${encodeURIComponent(origin)}`:'')+(to?`&to=${encodeURIComponent(JSON.stringify(to))}`:''))).json():await workOut(to);if(n!==asks)return;if(s.error)throw Error(s.error);if(Date.now()>keepError)$('#err').textContent='';draw(s)}catch(e){$('#err').textContent='Could not read the save: '+e.message}}
+async function tick(){if(!TRACKER&&!recordsOf($('#slot').value))return;const n=++asks;try{const to=target&&{scene:target.scene,x:target.x,y:target.y,needs:target.needs},s=TRACKER?await(await fetch('state?slot='+$('#slot').value+($('#been').checked?'&been=1':'')+($('#ride').checked?'&ride=1':'')+(origin?`&room=${encodeURIComponent(origin)}`:'')+(to?`&to=${encodeURIComponent(JSON.stringify(to))}`:''))).json():await workOut(to);if(n!==asks)return;if(s.error)throw Error(s.error);if(Date.now()>keepError)$('#err').textContent='';draw(s)}catch(e){$('#err').textContent='Could not read the save: '+e.message}}
 svg.onwheel=e=>{e.preventDefault();if(!box)return;const k=e.deltaY>0?1.15:.87,q=svg.getScreenCTM().inverse(),x=q.a*e.clientX+q.e,y=q.d*e.clientY+q.f;box=[x-(x-box[0])*k,y-(y-box[1])*k,box[2]*k,box[3]*k];view()};
 svg.onclick=e=>{if(moved>4||me?.at&&$('#follow').checked)return;const n=roomAt(e);if(n){origin=n;tick()}};
 svg.onpointermove=e=>{if(!box)return;if(e.buttons&1&&moved>4)$('#follow').checked=false;if(!e.buttons){const n=roomAt(e);if(n!==svg.hovered){svg.hovered=n;for(const im of svg.querySelectorAll('image[data-room]'))im.classList.toggle('hover',!!n&&cur.parent[im.dataset.room]===n);const t=$('#tip');if(t)t.textContent=n?n+(cur.rooms.find(r=>r[0]===n)?.[6]?'':' (not visited yet)'):''}return}if(!(e.buttons&1))return;const q=svg.getScreenCTM().inverse();moved+=Math.abs(e.movementX)+Math.abs(e.movementY);box[0]-=e.movementX*q.a;box[1]-=e.movementY*q.d;view()};
 for(const k in PINS){const l=el('label',{},$('#pins')),b=el('input',{type:'checkbox'},l);b.checked=localStorage['pin-'+k]!=='off';el('img',{src:`pins/${k}.png`,alt:''},l);l.append(' '+PINS[k]);b.onchange=()=>{localStorage['pin-'+k]=b.checked?'on':'off';last=last[0];if(cur)draw(cur)}}
 $('#act3').onchange=()=>{ruins=$('#act3').checked;last=last[0];if(cur)draw(cur)};onresize=size;$('#hide').checked=localStorage.hide==='1';$('#hide').onchange=()=>{localStorage.hide=$('#hide').checked?'1':'';filter()};$('#q').oninput=filter;$('#q').onkeydown=e=>{if(e.key==='Escape'){$('#q').value='';filter()}else if(e.key==='Enter')$('#lists li:not([hidden]):not(.stock li)')?.click()};
 const panel=open=>{document.body.classList.toggle('wide',!open);$('#side').textContent=open?'Hide panel':'Show panel';$('#side').setAttribute('aria-expanded',open);localStorage.panel=open?'':'off';size()};$('#side').onclick=()=>panel(document.body.classList.contains('wide'));panel(localStorage.panel!=='off');svg.onpointerdown=()=>{moved=0};$('#slot').onchange=()=>{ruins=null;origin=null;me=null;target=null;tick()};$('#bench').onclick=()=>{origin=null;tick()};$('#follow').onchange=()=>{if($('#follow').checked&&me?.at){const w=Math.min(box[2],full/5),h=box[3]*w/box[2];box=[me.at[0]-w/2,-me.at[1]-h/2,w,h];view()}moved60=true};$('#locked').onchange=()=>showGuide();$('#ride').checked=localStorage.ride!=='off';$('#ride').onchange=()=>{localStorage.ride=$('#ride').checked?'':'off';tick()};$('#been').checked=localStorage.been==='1';$('#been').onchange=()=>{localStorage.been=$('#been').checked?'1':'';tick()};for(const b of ['#tclear','#cclear'])$(b).onclick=()=>setTarget(null);
-if(TRACKER){tick();setInterval(tick,10000)}else{for(let n=1;n<10;n++){const kept=stored('save-'+n);if(kept)saves[n]=kept}showSlots()}
+if(TRACKER){tick();setInterval(tick,10000)}else{for(let n=1;n<10;n++){const kept=stored('save-'+n);if(kept)saves[n]=kept}showSlots();$('#connect').onclick=()=>{if(link){delete localStorage.link;disconnect()}else connect()};onpagehide=keepPlaying;
+  if(localStorage.link)helperAccess().then(a=>{if(a==='granted'&&!link)connect()})}
 </script></body></html>
