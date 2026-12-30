@@ -29,6 +29,16 @@ Then open <http://127.0.0.1:8765>.
 
 `extract_art.py` copies the map pictures from your installed game. They are Team Cherry's work, so this repo does not include them. Run it once.
 
+## The page on its own
+
+The page also works without `tracker.py`, from any static web host. You load your save files into it, and it works everything out in the browser. Nothing is uploaded, but there is no live tracking. To try it:
+
+```powershell
+python -m http.server 8770 --bind 127.0.0.1
+```
+
+Then open <http://127.0.0.1:8770>. A host needs `index.html`, `logic.js`, `save.js`, the three data files, `art/` and `pins/`, and must serve them over HTTPS. The pictures are Team Cherry's, so settle that before publishing them.
+
 ## Spoilers
 
 The map shows only rooms you have visited. To see everything, create `settings.json` beside `tracker.py`:
@@ -55,8 +65,11 @@ The map shows only rooms you have visited. To see everything, create `settings.j
 | `tracker.py` | The server: reads the save, works out routes |
 | `live.py` | Reads position and progress from the running game |
 | `index.html` | The page |
+| `logic.js` | The rules from `tracker.py`, for the page on its own |
+| `save.js` | Reads save files in the browser |
 | `data.json` | Rooms, doors, pickups, unlocks, shops and pins |
 | `gates.json`, `climbs.json` | Walls, gates and ledges in each room |
 | `extract_art.py` | Copies the map pictures from your game |
+| `test_tracker.py`, `test_logic.py` | Tests: `python -m unittest`. The second needs Node.js and checks that `logic.js` agrees with `tracker.py` |
 
 This is a fan project, not affiliated with Team Cherry. Item links go to [MapGenie](https://mapgenie.io/hollow-knight-silksong/maps/pharloom).

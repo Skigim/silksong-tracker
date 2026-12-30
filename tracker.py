@@ -1,5 +1,6 @@
 """Silksong pickup tracker. Reads the Xbox-app save (never writes it) and serves http://127.0.0.1:8765"""
-import base64, heapq, json, math, os, struct, threading, time, uuid, zlib
+import base64, heapq, json, math, os, struct, sys, threading, time, uuid, zlib
+from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -64,8 +65,8 @@ def wants(pd, u):
         elif kind == 'journal':  # count
             out += short(sum(e['Record']['Kills'] > 0 for e in pd['EnemyJournalKillData']['list']), a[0], "kinds of enemy in the Hunter's Journal")
         elif kind == 'slots':  # count. The Hunter crest stops counting once Eva upgrades it, which she does first
-            open_slots = sum(not locked or i < len(crests[c]['Slots']) and crests[c]['Slots'][i]['IsUnlocked']
-                             for c, slots in DATA['crestSlots'].items() if crests.get(c, {}).get('IsUnlocked') for i, locked in enumerate(slots))
+            saved = {c: crests[c].get('Slots') or [] for c in DATA['crestSlots'] if crests.get(c, {}).get('IsUnlocked')}  # the game may leave Slots out
+            open_slots = sum(not locked or i < len(saved[c]) and saved[c][i]['IsUnlocked'] for c in saved for i, locked in enumerate(DATA['crestSlots'][c]))
             out += short(open_slots, a[0], 'open tool slots on crests other than Hunter')
         elif kind == 'berries':  # three for the wish, then three trades
             eye = any(x['Name'] == 'Mosscreep Tool 1' and x['Data']['IsUnlocked'] for x in pd['Tools']['savedData'])
@@ -84,14 +85,15 @@ def uid(*parts):
 
 REASONS = {'absent', 'ability', 'route', 'have', 'later', 'none'}
 REMOVED = HERE / 'removed.json'  # {slot: {item ID: reason}}, the items taken out of Nearest by hand
-REMOVED_LOCK = threading.Lock()
+REMOVED_LOCK = threading.RLock()  # held for reads too: Windows cannot replace a file that is open
 
 
 def removed():
-    try:
-        return json.loads(REMOVED.read_text(encoding='utf-8'))
-    except FileNotFoundError:
-        return {}
+    with REMOVED_LOCK:
+        try:
+            return json.loads(REMOVED.read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            return {}
 
 
 def set_removed(slot, changes):
@@ -571,6 +573,8 @@ def load_slot(slot):
 
 
 WALKED = {}  # slot -> rooms entered since the tracker started; the save lists them only once the game saves
+SEEN = {}  # slot -> (time, rooms) of the newest records read
+SEEN_LOCK = threading.RLock()
 
 
 LAST_SPOT = [None, 0]
@@ -604,10 +608,44 @@ def here_now():
     return LAST_SPOT[0]
 
 
+def check_rooms(slot, when, save):
+    """Forgets the rooms walked in a slot if records as of `when` lack a room that earlier ones had, as in a new game."""
+    rooms = {s.lower() for s in save['playerData']['scenesVisited']}
+    with SEEN_LOCK:
+        before, known = SEEN.get(slot, (0, set()))
+        if when < before:
+            return  # the save file lags behind the running game
+        if not known <= rooms:
+            WALKED.pop(slot, None)
+        SEEN[slot] = when, rooms
+
+
+def playing():
+    """The running game's (slot, save), or None."""
+    with SEEN_LOCK:  # so that threads check their readings in the order they took them
+        now = live.progress()
+        if now:
+            check_rooms(now[0], time.time(), now[1])
+        return now
+
+
 def records(slot):
     """The running game's records if this slot is open in it, else the save file's. Returns (save time or None, save)."""
-    now = live.progress()
-    return (None, now[1]) if now and now[0] == slot else load_slot(slot)
+    now = playing()
+    if now and now[0] == slot:
+        return None, now[1]
+    mtime, save = load_slot(slot)
+    check_rooms(slot, mtime, save)
+    return mtime, save
+
+
+def shared_ids():
+    """(room, id) of the records that two different items share, so the record cannot say which one was taken."""
+    items = {(p['scene'].lower(), p['id'], p['item']) for p in DATA['pickups']}
+    return {key for key, n in Counter(item[:2] for item in items).items() if n > 1}
+
+
+SHARED = shared_ids()
 
 
 def found(slot, save):
@@ -632,6 +670,8 @@ def found(slot, save):
             # Most rosary strings count hits up from -1 and break at a set number; those with none count down to 0
             broken = [n <= 0 if goal is None else n >= goal for n, goal in ((hits.get((p['scene'].lower(), s), -1 if goal is not None else 1), goal) for s, goal in p['strings'].items())]
             status = 'taken' if all(broken) else 'left' if p['scene'].lower() in visited else 'new'
+        elif (p['scene'].lower(), p['id']) in SHARED:
+            status = 'taken' if p['item'] in tools or p['item'] in relics else 'left' if p['scene'].lower() in visited else 'new'
         elif saved is not None:
             status = 'taken' if saved else 'left'
         elif p['item'] in tools or p['item'] in relics:
@@ -657,7 +697,7 @@ def revision(slot, save):
     pins = map_pins(save['playerData'], bools, visited, show_all())
     ways = Passages(save['playerData'], bools, visited)
     gates = [[ways.cost(room, g)[0] for g in v['b']] for room, v in GATES.items()]
-    return zlib.crc32(json.dumps([shops(save['playerData'], visited, show_all()), stations(save['playerData']), ways.able, gates, sorted(visited), [[p['label'], p['status'], p['missing']] for p in pickups], [[p['at'], p['locked']] for p in pins]]).encode())
+    return zlib.crc32(json.dumps([shops(save['playerData'], visited, show_all()), stations(save['playerData']), ways.able, gates, sorted(visited), [[p['label'], p['status'], p['missing'], p['scene'], p['x'], p['y']] for p in pickups], [[p['at'], p['locked']] for p in pins]]).encode())
 
 
 def state(slot, origin=None, target=None, been=False, ride=False):
@@ -680,7 +720,7 @@ def state(slot, origin=None, target=None, been=False, ride=False):
     stops = stations(pd) if ride else []
     aim = guide(pd, visited, allowed, [target], start, ways, stops) if target and start else []
     rooms = [[name, *r, name.lower() in visited] for name, r in DATA['rooms'].items() if name.lower() in shown]
-    return {'saved': mtime, 'rev': revision(slot, save), 'version': int((HERE / 'data.json').stat().st_mtime), 'removed': removed().get(str(slot), {}), 'percent': pd['completionPercentage'], 'playTime': pd['playTime'],
+    return {'slot': slot, 'saved': mtime, 'rev': revision(slot, save), 'version': int((HERE / 'data.json').stat().st_mtime), 'removed': removed().get(str(slot), {}), 'percent': pd['completionPercentage'], 'playTime': pd['playTime'],
             'here': pd['respawnScene'], 'live': tracking, 'target': aim[0] if aim else None,
             'start': [start[0], *to_map(start[0], *start[1]), start[2]] if start else None,
             'guide': guide(pd, visited, allowed, pickups, start, ways, stops) if start else [], 'rooms': rooms, 'pins': map_pins(pd, bools, visited, show_all()), 'shops': shops(pd, visited, show_all()), 'art': {r[0]: DATA['art'][r[0]] for r in rooms if r[0] in DATA['art']},
@@ -692,19 +732,37 @@ REVISION = [None]
 
 
 def watch():
+    failed = None
     while True:
         time.sleep(.25)
         if STREAMS[0]:
-            now = live.progress()
-            REVISION[0] = revision(*now) if now else None
+            try:
+                now = playing()
+                REVISION[0] = revision(*now) if now else None
+                failed = None
+            except Exception as e:  # this thread must outlive any one bad read, such as a half-written settings.json
+                if repr(e) != failed:
+                    failed = repr(e)
+                    print(f'Could not check for changes, still trying: {failed}', file=sys.stderr, flush=True)
+
+
+HOSTS = {'127.0.0.1:8765', 'localhost:8765'}  # names the page may be opened under; others could be a hostile site pointing its own name here
 
 
 class Handler(BaseHTTPRequestHandler):
+    def refused(self):
+        if self.headers.get('Host', '').lower() in HOSTS:
+            return False
+        self.send_error(403)
+        return True
+
     def do_GET(self):
+        if self.refused():
+            return
         url = urlparse(self.path)
         code, kind = 200, 'application/json'
         if url.path == '/':
-            body, kind = (HERE / 'index.html').read_bytes(), 'text/html; charset=utf-8'
+            body, kind = (HERE / 'index.html').read_bytes().replace(b'<body>', b'<body data-tracker>', 1), 'text/html; charset=utf-8'  # tells the page to ask this server
         elif url.path.startswith('/art/') and unquote(url.path[5:-4]) in DATA['art']:
             body, kind = (HERE / 'art' / (unquote(url.path[5:-4]) + '.png')).read_bytes(), 'image/png'
         elif url.path.startswith('/pins/') and url.path[6:-4] in {p['kind'] for p in DATA['pins']}:
@@ -733,10 +791,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         """/removed takes {slot, changes: {item ID: reason, or null to put it back}}. Other sites cannot send this content type here."""
+        if self.refused():
+            return
         code = 400
         try:
             size = int(self.headers.get('Content-Length', 0))
-            if self.path == '/removed' and self.headers.get('Content-Type') == 'application/json' and size < 100_000:
+            if self.path == '/removed' and self.headers.get('Content-Type') == 'application/json' and 0 <= size < 100_000:
                 sent = json.loads(self.rfile.read(size))
                 changes = sent['changes']
                 if sent['slot'] in (1, 2, 3) and all(k.startswith('SK-') and len(k) == 8 and (v is None or v in REASONS) for k, v in changes.items()):
@@ -780,7 +840,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    if not (HERE / 'art').is_dir():
+    if not all(any((HERE / folder).glob('*.png')) for folder in ('art', 'pins')):
         raise SystemExit('The map pictures are missing. Run extract_art.py first.')
     print('Tracker running at http://127.0.0.1:8765 (Ctrl+C stops it)', flush=True)
     threading.Thread(target=watch, daemon=True).start()

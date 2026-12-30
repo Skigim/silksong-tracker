@@ -2,7 +2,7 @@
 
     python extract_art.py ["path to 'Hollow Knight Silksong_Data'"]
 """
-import json, shutil, subprocess, sys, warnings
+import json, shutil, subprocess, sys, tempfile, warnings
 from pathlib import Path
 import UnityPy
 from PIL import Image, ImageChops
@@ -24,7 +24,8 @@ def game_data():
     return Path(found) / 'Hollow Knight Silksong_Data'
 
 
-def main():
+def main(out):
+    """Saves the pictures in out, so a failure part-way leaves those already in art/ and pins/ alone."""
     base = game_data() / 'StreamingAssets/aa/StandaloneWindows64'
     env = UnityPy.load(*[str(base / b) for b in BUNDLES])
     everything = {(o.assets_file.name.lower(), o.path_id): o for o in env.objects}
@@ -63,8 +64,7 @@ def main():
 
     wanted = json.loads((HERE / 'data.json').read_text(encoding='utf-8'))['art']
     for folder in ('art', 'pins'):
-        shutil.rmtree(HERE / folder, ignore_errors=True)
-        (HERE / folder).mkdir()
+        (out / folder).mkdir()
 
     pieces = {}  # name -> [(picture, x, y)] with the centre in pixels; some names are used twice, and one room is drawn in two pieces
     root = next(t for t in spots.values() if objects[owner(t)]['m_Name'] == 'Game_Map_Hornet')
@@ -94,17 +94,21 @@ def main():
             image = Image.new('RGBA', (width, height))
             for (part, _, _), (x, y) in zip(parts, corners):
                 image.alpha_composite(part, (min(round(x - left), width - part.width), min(round(y - top), height - part.height)))
-        image.save(HERE / 'art' / f'{name}.png')
+        image.save(out / 'art' / f'{name}.png')
 
     pins = set()
     for look in renderers.values():
         source = sprite(look['m_Sprite'])
         name = source and source.read_typetree()['m_Name']
         if name in PINS and name not in pins:
-            source.read().image.convert('RGBA').save(HERE / 'pins' / f'{PINS[name]}.png')
+            source.read().image.convert('RGBA').save(out / 'pins' / f'{PINS[name]}.png')
             pins.add(name)
+    if not pieces or not pins:
+        sys.exit('Found no map pictures or no pins, so art/ and pins/ are unchanged. The game may have changed its files.')
+    shutil.copytree(out, HERE, dirs_exist_ok=True)
     print(f'{len(pieces)} of {len(wanted)} map pictures and {len(pins)} of {len(PINS)} pins saved')
 
 
 if __name__ == '__main__':
-    main()
+    with tempfile.TemporaryDirectory() as folder:
+        main(Path(folder))

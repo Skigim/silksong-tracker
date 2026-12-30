@@ -7,15 +7,20 @@
 body.wide{grid-template-columns:1fr!important}.wide aside{display:none}.wide #map{height:100vh}[hidden]{display:none!important}#side{position:fixed;top:12px;right:356px;z-index:1}.wide #side{right:12px}#q{display:block;width:100%;margin:4px 0;padding:6px 8px;background:#222831;color:inherit;border:1px solid #4d5866;font:inherit}h3{font-size:13px;margin:10px 0 2px;color:#a4adb9}#lists li{cursor:pointer}#lists li img{width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:6px}i.sq{border-radius:1px}aside{height:100vh;overflow:auto;padding:16px;border-left:1px solid #333b46}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}
 p{margin:0 0 8px;color:#a4adb9}select{background:#222831;color:inherit;border:1px solid #4d5866;padding:4px}ul{list-style:none;margin:0;padding:0}
 li{padding:5px 6px;border-radius:4px}li:hover,li.on{background:#262d37}li small{color:#a4adb9;display:block}a{color:#8cc4ff}i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
-i.taken{background:#6f7a88}i.left{background:#ffb454}i.unknown{background:#7fb4e6}i.new{background:#d79bea}button{background:#222831;color:inherit;border:1px solid #4d5866;padding:4px 8px;cursor:pointer}ol{margin:4px 0 8px;padding-left:20px;color:#a4adb9}#guide li{cursor:pointer}#guide ol li{cursor:auto;padding:1px 0}#route,#ride-line{fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}#aim{fill:none;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}#ride-line{stroke-dasharray:8 6}#target strong{font-size:15px}#card{display:none}.wide #card{display:block;position:fixed;left:16px;bottom:16px;z-index:1;width:min(320px,calc(100vw - 32px));padding:12px 14px;background:#1b2027;border:1px solid #4d5866;border-radius:6px}#card small,#card strong,#card span{display:block}#card small,#card span{color:#a4adb9}#card strong{font-size:16px}#card span{margin-top:3px}#card button{margin-top:8px}#card .why,.why{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.stock{margin:2px 0 6px}#lists .stock li,.stock li{padding:2px 0;cursor:auto;display:flex;justify-content:space-between;gap:10px}.stock li:hover{background:none}.stock small{text-align:right;max-width:60%}.stock .bought{opacity:.55}details summary{cursor:pointer;color:#a4adb9;font-size:13px}.why small{flex-basis:100%;color:#a4adb9}#card .why button{margin:0}.why button{border-radius:12px;padding:3px 10px;font-size:13px}.why button[aria-pressed=true]{background:#ffb454;border-color:#ffb454;color:#14171c}#you{fill:#5fd38d;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}#start{fill:#5fd38d;stroke:#14171c;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}#err{color:#ff8f8f}
+i.taken{background:#6f7a88}i.left{background:#ffb454}i.unknown{background:#7fb4e6}i.new{background:#d79bea}button{background:#222831;color:inherit;border:1px solid #4d5866;padding:4px 8px;cursor:pointer}ol{margin:4px 0 8px;padding-left:20px;color:#a4adb9}#guide li{cursor:pointer}#guide ol li{cursor:auto;padding:1px 0}#route,#ride-line{fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}#aim{fill:none;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}#ride-line{stroke-dasharray:8 6}#target strong{font-size:15px}#card{display:none}.wide #card{display:block;position:fixed;left:16px;bottom:16px;z-index:1;width:min(320px,calc(100vw - 32px));padding:12px 14px;background:#1b2027;border:1px solid #4d5866;border-radius:6px}#card small,#card strong,#card span{display:block}#card small,#card span{color:#a4adb9}#card strong{font-size:16px}#card span{margin-top:3px}#card button{margin-top:8px}#card .why,.why{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.stock{margin:2px 0 6px}#lists .stock li,.stock li{padding:2px 0;cursor:auto;display:flex;justify-content:space-between;gap:10px}.stock li:hover{background:none}.stock small{text-align:right;max-width:60%}.stock .bought{opacity:.55}details summary{cursor:pointer;color:#a4adb9;font-size:13px}.why small{flex-basis:100%;color:#a4adb9}#card .why button{margin:0}.why button{border-radius:12px;padding:3px 10px;font-size:13px}.why button[aria-pressed=true]{background:#ffb454;border-color:#ffb454;color:#14171c}#you{fill:#5fd38d;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}#start{fill:#5fd38d;stroke:#14171c;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}#err{color:#ff8f8f}.empty #panel>:not(.always){display:none}#load{margin:0 0 14px}#load ul{margin:6px 0;color:#a4adb9}#load code{overflow-wrap:anywhere;user-select:all;color:#dde1e7}
 @media(max-width:760px){body{grid-template-columns:1fr;height:auto}#map,aside{height:60vh}#side{right:12px}}
 </style></head><body><svg id="map" aria-label="Map of rooms and pickups"></svg>
-<button id="side" aria-controls="panel" aria-expanded="true">Hide panel</button><div id="card" hidden><small id="ckind"></small><strong id="cname"></strong><span id="cinfo"></span><span id="cstep"></span><div class="why" id="cwhy" hidden></div><button id="cskip"></button> <button id="cshare" title="Copy this item's ID"></button> <button id="cclear">Clear target</button></div><aside id="panel"><h1>Silksong pickups</h1><p id="info">Loading…</p><p id="err" role="alert"></p>
-<p><span id="live">Looking for the game…</span><br><label><input type="checkbox" id="follow" disabled> Follow me</label></p><label>Save slot <select id="slot"><option>1<option>2<option>3</select></label><p><label><input type="checkbox" id="hide"> Hide discovered</label></p><fieldset id="focus"><legend>Focus on <small id="fnote"></small></legend><div class="why" id="kinds"></div><label>Area <select id="area"></select></label> <button id="fclear">Show everything</button></fieldset><fieldset id="pins"><legend>Map pins</legend></fieldset><p><label for="q">Search</label><input type="search" id="q" placeholder="Name, area, room, type or ID" autocomplete="off"><span id="found" role="status"></span></p><section id="target" hidden><h2>Tracking</h2><strong id="tname"></strong><p id="tinfo"></p><div id="tsteps"></div><div id="tstock"></div><div class="why" id="twhy" hidden></div><button id="tskip"></button> <button id="tshare" title="Copy this item's ID"></button> <button id="tclear">Clear target</button></section><div id="near"><h2>Nearest to you</h2><p id="from"></p><button id="bench" hidden>Use last bench</button> <label><input type="checkbox" id="locked"> Include ones I can't reach yet</label> <label><input type="checkbox" id="been"> Only route to or through rooms I've been in</label> <label><input type="checkbox" id="ride"> Use Bellways and the Ventrica</label><ul id="guide"></ul></div><div id="lists"></div></aside>
+<button id="side" aria-controls="panel" aria-expanded="true">Hide panel</button><div id="card" hidden><small id="ckind"></small><strong id="cname"></strong><span id="cinfo"></span><span id="cstep"></span><div class="why" id="cwhy" hidden></div><button id="cskip"></button> <button id="cshare" title="Copy this item's ID"></button> <button id="cclear">Clear target</button></div><aside id="panel"><h1 class="always">Silksong pickups</h1><p id="info">Loading…</p><p id="err" class="always" role="alert"></p>
+<section id="load" class="always" hidden><p>Load your save to see what you have left to find. It is read in this browser and never uploaded.</p><button id="pick">Choose save files</button> <button id="pickdir">Choose a folder</button><input type="file" id="files" multiple hidden><input type="file" id="folder" webkitdirectory hidden><p id="loaded" role="status"></p>
+<details><summary>Where is my save?</summary><ul><li><strong>Xbox app:</strong> choose this whole folder, or drag it onto the page:<br><code>%LOCALAPPDATA%\Packages\TeamCherry.HollowKnightSilksong_y4jvztpgccj42\SystemAppData\wgs</code></li><li><strong>Steam</strong> (untested): choose user1.dat to user4.dat, in the numbered folder inside:<br><code>%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight Silksong</code></li></ul><p>Paste the path into the address bar of File Explorer to open it. The map shows the save as it was when you loaded it, so load it again after playing.</p></details>
+<label id="alllabel"><input type="checkbox" id="all"> Show rooms I haven't visited (spoilers)</label> <button id="forget">Forget my saves</button></section>
+<p id="liveline"><span id="live">Looking for the game…</span><br><label><input type="checkbox" id="follow" disabled> Follow me</label></p><label>Save slot <select id="slot"><option>1<option>2<option>3</select></label><p><label><input type="checkbox" id="hide"> Hide discovered</label></p><fieldset id="focus"><legend>Focus on <small id="fnote"></small></legend><div class="why" id="kinds"></div><label>Area <select id="area"></select></label> <button id="fclear">Show everything</button></fieldset><fieldset id="pins"><legend>Map pins</legend></fieldset><p><label for="q">Search</label><input type="search" id="q" placeholder="Name, area, room, type or ID" autocomplete="off"><span id="found" role="status"></span></p><section id="target" hidden><h2>Tracking</h2><strong id="tname"></strong><p id="tinfo"></p><div id="tsteps"></div><div id="tstock"></div><div class="why" id="twhy" hidden></div><button id="tskip"></button> <button id="tshare" title="Copy this item's ID"></button> <button id="tclear">Clear target</button></section><div id="near"><h2>Nearest to you</h2><p id="from"></p><button id="bench" hidden>Use last bench</button> <label><input type="checkbox" id="locked"> Include ones I can't reach yet</label> <label><input type="checkbox" id="been"> Only route to or through rooms I've been in</label> <label><input type="checkbox" id="ride"> Use Bellways and the Ventrica</label><ul id="guide"></ul></div><div id="lists"></div></aside>
 <script>
 const Z={Tut:'Moss Grotto',Bonetown:'Bone Bottom',Bone:'The Marrow',Crawl:'Wormways',Dock:'Deep Docks',Wilds:'Far Fields',Ant:"Hunter's March",Belltown:'Bellhart',Weavehome:'Weavenest Atla',Dust:"Sinner's Road",Wisp:'Wisp Thicket',Swamp:'Bilewater',Aqueduct:'Putrified Ducts',Coral_Caves:'Sands of Karak',Slab:'The Slab',Peak:'Mount Fay',Song:'Choral Chambers',Under:'Underworks',Library:'Whispering Vaults',Hang:'High Halls',Cog:'Cogwork Core',Ward:'Whiteward',Arborium:'Memorium',Cradle:'The Cradle',Clover:'Verdania',Abyss:'The Abyss'};
 const PINS={bench:'Benches',bellway:'Bellways',ventrica:'Ventrica',shop:'Shops',caravan:'Flea caravan',boat:'Boat'},ONE={bench:'Bench',bellway:'Bellway station',ventrica:'Ventrica station',shop:'Shop',caravan:'Flea caravan',boat:'Boat'};
 const T={left:'Left behind',unknown:'No record in save',new:'Room not visited yet',taken:'Taken'},$=q=>document.querySelector(q),svg=$('#map'),NS='http://www.w3.org/2000/svg';
+// tracker.py marks the page it serves. Anywhere else, the page reads the saves you load and works everything out itself
+const TRACKER='tracker' in document.body.dataset;
 let box,full=1,last='',origin=null,guided='',moved=0,cur;
 const el=(n,a,p,t)=>{const e=n==='svg'?0:p===svg||p.ownerSVGElement?document.createElementNS(NS,n):document.createElement(n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;p.append(e);return e};
 // Dot radius on screen: 4.5px zoomed out, rising to 13.5px at 4x zoom and staying there
@@ -23,18 +28,19 @@ const size=()=>{const m=svg.getScreenCTM();if(!m||!box)return;const k=Math.min(3
 // Curly quotes and accents should not stop a match
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g,'');
 let items=[];
-// Items you removed from Nearest. The server keeps them for each save slot in removed.json
+// Items you removed from Nearest, kept for each save slot: in removed.json by the tracker, else in this browser
 const WHY={absent:'Not here',ability:'Needs an ability',route:'Route is blocked',have:'Already collected',later:'Saving it for later',none:'No reason'};
 const whyCut=uid=>cur.removed[uid];
 async function setCuts(changes){
   asks++;for(const k in changes)if(changes[k])cur.removed[k]=changes[k];else delete cur.removed[k];
   draw(cur);
-  try{const r=await fetch('/removed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:+$('#slot').value,changes})});if(!r.ok)throw Error();tick();return true}
-  catch{keepError=Date.now()+10000;$('#err').textContent='Could not save that change. Is the tracker running?';tick()}
+  try{if(!TRACKER){localStorage['removed-'+cur.slot]=JSON.stringify(cur.removed);tick();return true}
+    const r=await fetch('removed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:cur.slot,changes})});if(!r.ok)throw Error();tick();return true}
+  catch{keepError=Date.now()+10000;$('#err').textContent='Could not save that change. '+(TRACKER?'Is the tracker running?':'This browser may be out of space for this site.');tick()}
 }
 // Removals used to live in this browser under the item's name and place
 async function moveOldCuts(s){
-  const name='cut-'+$('#slot').value,old=JSON.parse(localStorage[name]||'null');if(!old)return;
+  const name='cut-'+s.slot,old=JSON.parse(localStorage[name]||'null');if(!old)return;
   const list=Array.isArray(old)?old.map(k=>[k,'none']):Object.entries(old),changes={};
   for(const [k,why] of list){const p=s.pickups.find(p=>keyOf(p.label.replace(/ \(.*\)$/,''),p.scene,p.x,p.y)===k);if(p)changes[p.uid]=why==='spot'?'absent':why}
   delete localStorage[name];if(Object.keys(changes).length&&!await setCuts(changes))localStorage[name]=JSON.stringify(old);
@@ -90,7 +96,7 @@ function filter(){
     const L=items.filter(i=>b.contains(i.li)&&i.focus()),n=L.filter(i=>i.taken).length,c=b.dataset.count;b.firstChild.textContent=b.dataset.name+(c==='all'?` (${L.length})`:c==='of'?` (${n} of ${L.length})`:`, ${n} of ${L.length}`)}
   $('#near').hidden=!!words.length;$('#found').textContent=words.length?`${n} match${n===1?'':'es'}`:'';
 }
-const goTo=(x,y)=>{if($('#follow').checked)return;const w=Math.min(box[2],full/5),h=box[3]*w/box[2];box=[x-w/2,y-h/2,w,h];view()};
+const goTo=(x,y)=>{if(me?.at&&$('#follow').checked)return;const w=Math.min(box[2],full/5),h=box[3]*w/box[2];box=[x-w/2,y-h/2,w,h];view()};
 const view=()=>{svg.setAttribute('viewBox',box.join(' '));size()};
 const markHere=()=>{for(const im of svg.querySelectorAll('image[data-room]'))im.classList.toggle('here',!!cur.start&&cur.parent[im.dataset.room]===cur.start[0])};
 // A picture that fails to load, say while the server restarts, is asked for again
@@ -99,12 +105,14 @@ const pics={};
 function draw(s){
   const h=Math.floor(s.playTime/3600),m=Math.floor(s.playTime%3600/60);
   $('#info').textContent=`${s.percent}% complete, ${h}h ${m}m played. ${s.saved?'Saved '+new Date(s.saved*1000).toLocaleString():'Live from the game'}.`;
-  if(target?.open&&s.pickups.some(p=>p.status==='taken'&&keyOf(p.label,p.scene,p.x,p.y)===target.key)){target=null;s.target=null}
-  cur=s;svg.hovered=undefined;const key=$('#slot').value+'|'+s.rev+'|'+s.version+JSON.stringify([origin,s.removed])+s.rooms.length;if(key===last){markHere();if(guideKey(s)!==guided)showGuide();return}
-  if(last[0]!==$('#slot').value&&s.rooms.length){const x=s.rooms.flatMap(r=>[r[1]-r[3]/2,r[1]+r[3]/2]),y=s.rooms.flatMap(r=>[-r[2]-r[4]/2,-r[2]+r[4]/2]),a=Math.min(...x),b=Math.min(...y);box=[a-.5,b-.5,Math.max(...x)-a+1,Math.max(...y)-b+1];full=box[2];view()}
+  // A target you have taken is dropped. Your cocoon leaves the list once collected, and moves when you die again
+  if(target?.open){const same=s.pickups.filter(p=>p.uid===target.uid&&p.status!=='taken'),p=same[0];
+    if(!p){target=null;s.target=null}else if(!same.some(p=>keyOf(p.label,p.scene,p.x,p.y)===target.key)){target=targetFor(p.label,p,p.zone?areaOf(p.zone):'Not on this map',{uid:p.uid,open:true});s.target=null;tick()}}
+  cur=s;svg.hovered=undefined;const key=s.slot+'|'+s.rev+'|'+s.version+JSON.stringify([origin,s.removed])+s.rooms.length;if(key===last){markHere();if(guideKey(s)!==guided)showGuide();return}
+  if(last[0]!==String(s.slot)&&s.rooms.length){const x=s.rooms.flatMap(r=>[r[1]-r[3]/2,r[1]+r[3]/2]),y=s.rooms.flatMap(r=>[-r[2]-r[4]/2,-r[2]+r[4]/2]),a=Math.min(...x),b=Math.min(...y);box=[a-.5,b-.5,Math.max(...x)-a+1,Math.max(...y)-b+1];full=box[2];view()}
   last=key;svg.replaceChildren();$('#lists').replaceChildren();
   const seen=Object.fromEntries(s.rooms.map(r=>[r[0],r[6]]));
-  for(const [n,[x,y,width,height]] of Object.entries(s.art)){let i=pics[n+s.version];if(!i){const src=`/art/${encodeURIComponent(n)}.png?v=${s.version}`;i=pics[n+s.version]=el('image',{x,y,width,height,'data-room':n},svg);retry(i,src,u=>i.setAttribute('href',u));i.setAttribute('href',src)}i.setAttribute('class',seen[n]?'':'unseen');svg.append(i)}
+  for(const [n,[x,y,width,height]] of Object.entries(s.art)){let i=pics[n+s.version];if(!i){const src=`art/${encodeURIComponent(n)}.png?v=${s.version}`;i=pics[n+s.version]=el('image',{x,y,width,height,'data-room':n},svg);retry(i,src,u=>i.setAttribute('href',u));i.setAttribute('href',src)}i.setAttribute('class',seen[n]?'':'unseen');svg.append(i)}
   el('title',{id:'tip'},svg);markHere();
   loadMasks(s);
   const areas={};for(const r of s.rooms)if(s.art[r[0]])(areas[r[5]]??=[]).push(r);
@@ -141,9 +149,9 @@ function draw(s){
     items.push({li,uid:h.uid,focus:()=>!focus.kinds.length&&inArea(h),text:norm([h.name,h.uid,'shop',where,...h.stock.map(i=>i.name)].join(' '))})}}
   const pins=s.pins.filter(p=>localStorage['pin-'+p.kind]!=='off');
   if(pins.length){const ul=head('Map pins');for(const p of pins){
-    const shop=p.kind==='shop'&&s.shops.find(h=>h.pin===p.at),name=(shop?`${shop.name}'s shop`:ONE[p.kind])+(p.locked?' (not unlocked)':''),i=el('image',{class:'pin'+(p.locked?' locked':''),href:`/pins/${p.kind}.png`,'data-x':p.x,'data-y':p.y},svg);
+    const shop=p.kind==='shop'&&s.shops.find(h=>h.pin===p.at),name=(shop?`${shop.name}'s shop`:ONE[p.kind])+(p.locked?' (not unlocked)':''),i=el('image',{class:'pin'+(p.locked?' locked':''),href:`pins/${p.kind}.png`,'data-x':p.x,'data-y':p.y},svg);
     svg.insertBefore(i,svg.querySelector('.dot'));el('title',{},i,`${name}, ${p.at}`);
-    const li=el('li',{},ul);el('img',{src:`/pins/${p.kind}.png`,alt:''},li);li.append(name);const r=s.rooms.find(r=>r[0]===p.at),z=r?place({zone:r[5],scene:p.at}):'room '+p.at;el('small',{},li,z);const choose=shop?shop.choose:()=>setTarget(targetFor(name,{scene:p.room,x:p.x,y:p.y},z,{uid:p.uid}));i.onclick=()=>{if(moved<=4)choose()};li.onclick=()=>{choose();goTo(p.x,-p.y)};
+    const li=el('li',{},ul);el('img',{src:`pins/${p.kind}.png`,alt:''},li);li.append(name);const r=s.rooms.find(r=>r[0]===p.at),z=r?place({zone:r[5],scene:p.at}):'room '+p.at;el('small',{},li,z);const choose=shop?shop.choose:()=>setTarget(targetFor(name,{scene:p.room,x:p.x,y:p.y},z,{uid:p.uid}));i.onclick=()=>{if(moved<=4)choose()};li.onclick=()=>{choose();goTo(p.x,-p.y)};
     items.push({li,mark:i,pin:true,focus:()=>true,text:norm(`${name} ${p.uid} ${PINS[p.kind]} ${z}`)})}}
   filter();
   showGuide();moveOldCuts(s);
@@ -158,7 +166,7 @@ const mask=(n,src)=>masks[n]??=new Promise(ok=>{const im=new Image();retry(im,sr
   ok({W,H,v})};im.src=src});
 // Rooms are picked by the drawing under the cursor, because their bounding boxes overlap
 const ready={};
-const loadMasks=s=>{for(const n in s.art)if(!ready[n])mask(n,`/art/${encodeURIComponent(n)}.png?v=${s.version}`).then(m=>ready[n]=m,()=>{})};
+const loadMasks=s=>{for(const n in s.art)if(!ready[n])mask(n,`art/${encodeURIComponent(n)}.png?v=${s.version}`).then(m=>ready[n]=m,()=>{})};
 function roomAt(e){
   if(!cur||e.target.classList?.contains('dot')||e.target.classList?.contains('pin'))return null;
   const q=svg.getScreenCTM().inverse(),X=q.a*e.clientX+q.e,Y=q.d*e.clientY+q.f;let hit=null;
@@ -168,7 +176,7 @@ function roomAt(e){
 }
 async function findPath(s,g){
   const from=g.line[0],to=g.line.at(-1),names=Object.keys(s.art).filter(n=>g.rooms.includes(s.parent[n]));
-  const ms=await Promise.all(names.map(n=>mask(n,`/art/${encodeURIComponent(n)}.png?v=${s.version}`)));
+  const ms=await Promise.all(names.map(n=>mask(n,`art/${encodeURIComponent(n)}.png?v=${s.version}`)));
   const xs=[from[0],to[0]],ys=[-from[1],-to[1]];
   for(const n of names){const [x,y,a,b]=s.art[n];xs.push(x,x+a);ys.push(y,y+b)}
   const X=Math.min(...xs)-.1,Y=Math.min(...ys)-.1,W=Math.ceil((Math.max(...xs)-X+.1)*RES),H=Math.ceil((Math.max(...ys)-Y+.1)*RES),N=W*H;
@@ -250,7 +258,7 @@ const aim=(d,old)=>{
   glide={from:jump?to:from,to,start:now,time:Math.min(60,Math.max(30,now-(glide?.start??0)))}};
 const spotAt=t=>{const k=Math.min(1,(t-glide.start)/glide.time);return [0,1].map(i=>glide.from[i]+(glide.to[i]-glide.from[i])*k)};
 let me=null,moved60=false,asked=[0,0],askedAt=0,askedRoom='';
-const feed=new EventSource('/live');
+const feed=TRACKER?new EventSource('live'):{addEventListener(){}};
 feed.onmessage=e=>{const d=JSON.parse(e.data);
   if(!d){if(me){me=null;moved60=true;tick()}return}
   if(String(d.slot)!==$('#slot').value){if(me){me=null;moved60=true}return}
@@ -275,11 +283,54 @@ function frame(){
 }
 requestAnimationFrame(frame);
 let asks=0;
-async function tick(){const n=++asks;try{const to=target&&{scene:target.scene,x:target.x,y:target.y,needs:target.needs},r=await fetch('/state?slot='+$('#slot').value+($('#been').checked?'&been=1':'')+($('#ride').checked?'&ride=1':'')+(origin?`&room=${encodeURIComponent(origin)}`:'')+(to?`&to=${encodeURIComponent(JSON.stringify(to))}`:'')),s=await r.json();if(n!==asks)return;if(s.error)throw Error(s.error);if(Date.now()>keepError)$('#err').textContent='';draw(s)}catch(e){$('#err').textContent='Could not read the save: '+e.message}}
+// Saves you loaded, by slot: {saved, save}. They stay in this browser until you forget them
+const saves={},stored=(name,none)=>{try{return JSON.parse(localStorage[name])??none}catch{return none}};
+let rules=null;
+const loadRules=async()=>{
+  const read=async name=>{const r=await fetch(name);if(!r.ok)throw Error(`${name} did not load`);return r};
+  const [{makeTracker},...files]=await Promise.all([import('./logic.js'),...['data.json','gates.json','climbs.json'].map(read)]);
+  return {...makeTracker(...await Promise.all(files.map(r=>r.json()))),version:Date.parse(files[0].headers.get('Last-Modified'))||0}};
+async function workOut(target){
+  const slot=+$('#slot').value,{saved,save}=saves[slot],{state,version}=await(rules??=loadRules().catch(e=>{rules=null;throw e}));
+  return {...state(save,{origin,target,been:$('#been').checked,ride:$('#ride').checked,everything:$('#all').checked}),slot,saved,version,removed:stored('removed-'+slot,{})};
+}
+function showSlots(pick){
+  const slots=Object.keys(saves);$('#slot').replaceChildren();for(const n of slots)el('option',{},$('#slot'),n);
+  document.body.classList.toggle('empty',!slots.length);for(const id of ['#alllabel','#forget'])$(id).hidden=!slots.length;
+  if(slots.length){$('#slot').value=pick??slots.reduce((a,b)=>saves[b].saved>saves[a].saved?b:a);$('#slot').onchange()}else panel(true);
+}
+async function takeFiles(files){
+  $('#err').textContent='';$('#loaded').textContent='Reading\u2026';
+  try{
+    const {newest}=await import('./save.js'),got=await newest(files),slots=Object.keys(got);let kept=true;
+    if(!slots.length){$('#loaded').textContent='';$('#err').textContent='No Silksong save in there. See \u201cWhere is my save?\u201d below.';return}
+    for(const n of slots){saves[n]=got[n];try{localStorage['save-'+n]=JSON.stringify(got[n])}catch{delete localStorage['save-'+n];kept=false}}
+    $('#loaded').textContent=`Loaded slot${slots.length===1?'':'s'} ${slots.join(', ')}.${kept?'':' This browser had no room to remember them, so load them again next time.'}`;
+    showSlots(slots.reduce((a,b)=>got[b].saved>got[a].saved?b:a));
+  }catch(e){$('#loaded').textContent='';$('#err').textContent='Could not read those files: '+e.message}
+}
+// A folder may hold anything, so look only at names the game uses: user1.dat on Steam, 32 hex digits in the Xbox app
+const fromFolder=files=>files.filter(f=>/^(user\d\.dat|[0-9a-f]{32})$/i.test(f.name));
+const filesIn=async entry=>{
+  if(entry.isFile)return [await new Promise((ok,no)=>entry.file(ok,no))];
+  const reader=entry.createReader(),out=[];for(;;){const some=await new Promise((ok,no)=>reader.readEntries(ok,no));if(!some.length)return fromFolder(out);for(const e of some)out.push(...await filesIn(e))}};
+if(!TRACKER){
+  $('#load').hidden=false;$('#liveline').hidden=true;
+  $('#pick').onclick=()=>$('#files').click();$('#pickdir').onclick=()=>$('#folder').click();
+  $('#files').onchange=e=>{takeFiles([...e.target.files]);e.target.value=''};$('#folder').onchange=e=>{takeFiles(fromFolder([...e.target.files]));e.target.value=''};
+  document.ondragover=e=>e.preventDefault();
+  document.ondrop=async e=>{e.preventDefault();const entries=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry()).filter(Boolean);if(!entries.length)return;
+    try{takeFiles((await Promise.all(entries.map(filesIn))).flat())}catch(e){$('#err').textContent='Could not read those files: '+e.message}};
+  $('#all').checked=localStorage.all==='1';$('#all').onchange=()=>{localStorage.all=$('#all').checked?'1':'';tick()};
+  $('#forget').onclick=()=>{if(!confirm('Forget the saves loaded in this browser, and the items you removed from Nearest? Your game is not touched.'))return;
+    for(const k of Object.keys(localStorage))if(/^(save|removed)-\d$/.test(k))delete localStorage[k];location.reload()};
+}
+async function tick(){if(!TRACKER&&!saves[$('#slot').value])return;const n=++asks;try{const to=target&&{scene:target.scene,x:target.x,y:target.y,needs:target.needs},s=TRACKER?await(await fetch('state?slot='+$('#slot').value+($('#been').checked?'&been=1':'')+($('#ride').checked?'&ride=1':'')+(origin?`&room=${encodeURIComponent(origin)}`:'')+(to?`&to=${encodeURIComponent(JSON.stringify(to))}`:''))).json():await workOut(to);if(n!==asks)return;if(s.error)throw Error(s.error);if(Date.now()>keepError)$('#err').textContent='';draw(s)}catch(e){$('#err').textContent='Could not read the save: '+e.message}}
 svg.onwheel=e=>{e.preventDefault();if(!box)return;const k=e.deltaY>0?1.15:.87,q=svg.getScreenCTM().inverse(),x=q.a*e.clientX+q.e,y=q.d*e.clientY+q.f;box=[x-(x-box[0])*k,y-(y-box[1])*k,box[2]*k,box[3]*k];view()};
-svg.onclick=e=>{if(moved>4||me&&$('#follow').checked)return;const n=roomAt(e);if(n){origin=n;tick()}};
+svg.onclick=e=>{if(moved>4||me?.at&&$('#follow').checked)return;const n=roomAt(e);if(n){origin=n;tick()}};
 svg.onpointermove=e=>{if(!box)return;if(e.buttons&1&&moved>4)$('#follow').checked=false;if(!e.buttons){const n=roomAt(e);if(n!==svg.hovered){svg.hovered=n;for(const im of svg.querySelectorAll('image[data-room]'))im.classList.toggle('hover',!!n&&cur.parent[im.dataset.room]===n);const t=$('#tip');if(t)t.textContent=n?n+(cur.rooms.find(r=>r[0]===n)?.[6]?'':' (not visited yet)'):''}return}if(!(e.buttons&1))return;const q=svg.getScreenCTM().inverse();moved+=Math.abs(e.movementX)+Math.abs(e.movementY);box[0]-=e.movementX*q.a;box[1]-=e.movementY*q.d;view()};
-for(const k in PINS){const l=el('label',{},$('#pins')),b=el('input',{type:'checkbox'},l);b.checked=localStorage['pin-'+k]!=='off';el('img',{src:`/pins/${k}.png`,alt:''},l);l.append(' '+PINS[k]);b.onchange=()=>{localStorage['pin-'+k]=b.checked?'on':'off';last=last[0];if(cur)draw(cur)}}
-onresize=size;$('#hide').checked=localStorage.hide==='1';$('#hide').onchange=()=>{localStorage.hide=$('#hide').checked?'1':'';filter()};$('#q').oninput=filter;$('#q').onkeydown=e=>{if(e.key==='Escape'){$('#q').value='';filter()}else if(e.key==='Enter')$('#lists li:not([hidden])')?.click()};
-const panel=open=>{document.body.classList.toggle('wide',!open);$('#side').textContent=open?'Hide panel':'Show panel';$('#side').setAttribute('aria-expanded',open);localStorage.panel=open?'':'off';size()};$('#side').onclick=()=>panel(document.body.classList.contains('wide'));panel(localStorage.panel!=='off');svg.onpointerdown=()=>{moved=0};$('#slot').onchange=()=>{origin=null;me=null;target=null;tick()};$('#bench').onclick=()=>{origin=null;tick()};$('#follow').onchange=()=>{if($('#follow').checked&&me?.at){const w=Math.min(box[2],full/5),h=box[3]*w/box[2];box=[me.at[0]-w/2,-me.at[1]-h/2,w,h];view()}moved60=true};$('#locked').onchange=()=>showGuide();$('#ride').checked=localStorage.ride!=='off';$('#ride').onchange=()=>{localStorage.ride=$('#ride').checked?'':'off';tick()};$('#been').checked=localStorage.been==='1';$('#been').onchange=()=>{localStorage.been=$('#been').checked?'1':'';tick()};for(const b of ['#tclear','#cclear'])$(b).onclick=()=>setTarget(null);tick();setInterval(tick,10000);
+for(const k in PINS){const l=el('label',{},$('#pins')),b=el('input',{type:'checkbox'},l);b.checked=localStorage['pin-'+k]!=='off';el('img',{src:`pins/${k}.png`,alt:''},l);l.append(' '+PINS[k]);b.onchange=()=>{localStorage['pin-'+k]=b.checked?'on':'off';last=last[0];if(cur)draw(cur)}}
+onresize=size;$('#hide').checked=localStorage.hide==='1';$('#hide').onchange=()=>{localStorage.hide=$('#hide').checked?'1':'';filter()};$('#q').oninput=filter;$('#q').onkeydown=e=>{if(e.key==='Escape'){$('#q').value='';filter()}else if(e.key==='Enter')$('#lists li:not([hidden]):not(.stock li)')?.click()};
+const panel=open=>{document.body.classList.toggle('wide',!open);$('#side').textContent=open?'Hide panel':'Show panel';$('#side').setAttribute('aria-expanded',open);localStorage.panel=open?'':'off';size()};$('#side').onclick=()=>panel(document.body.classList.contains('wide'));panel(localStorage.panel!=='off');svg.onpointerdown=()=>{moved=0};$('#slot').onchange=()=>{origin=null;me=null;target=null;tick()};$('#bench').onclick=()=>{origin=null;tick()};$('#follow').onchange=()=>{if($('#follow').checked&&me?.at){const w=Math.min(box[2],full/5),h=box[3]*w/box[2];box=[me.at[0]-w/2,-me.at[1]-h/2,w,h];view()}moved60=true};$('#locked').onchange=()=>showGuide();$('#ride').checked=localStorage.ride!=='off';$('#ride').onchange=()=>{localStorage.ride=$('#ride').checked?'':'off';tick()};$('#been').checked=localStorage.been==='1';$('#been').onchange=()=>{localStorage.been=$('#been').checked?'1':'';tick()};for(const b of ['#tclear','#cclear'])$(b).onclick=()=>setTarget(null);
+if(TRACKER){tick();setInterval(tick,10000)}else{for(let n=1;n<10;n++){const kept=stored('save-'+n);if(kept)saves[n]=kept}showSlots()}
 </script></body></html>
