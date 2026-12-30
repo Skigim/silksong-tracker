@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+.claude/
+
+# Team Cherry's artwork: extract_art.py copies it from your own game
+art/
+pins/
+
+# Personal: items you removed from Nearest, and your settings
+removed.json
+removed.tmp
+settings.json

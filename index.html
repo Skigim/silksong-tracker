@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Silksong pickups</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template-columns:1fr 340px;background:#14171c;color:#dde1e7;font:14px/1.45 system-ui,sans-serif}
+#map{width:100%;height:100vh;cursor:grab;touch-action:none}image{pointer-events:none}.pin{pointer-events:all;cursor:pointer}.pin.locked{opacity:.4}#pins{border:0;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 14px}#focus{border:0;padding:0;margin:0 0 14px}#focus legend{padding:0}#focus small{color:#a4adb9}#near label{display:block;margin:3px 0}#kinds{margin:6px 0 8px}#pins legend{padding:0;margin-bottom:4px}#pins img{width:18px;height:18px;object-fit:contain;vertical-align:-4px}image.here{filter:brightness(1.35)}image.hover{filter:brightness(1.7);opacity:1}.unseen{opacity:.45}.area{fill:#dde1e7;font-size:.5px;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#14171c;stroke-width:.12px}
+.taken{fill:#6f7a88}.left{fill:#ffb454}.unknown{fill:#7fb4e6}.new{fill:#d79bea}.star{stroke:#14171c;stroke-width:.95;stroke-linecap:round;fill:none;pointer-events:none}#map .dot.cut{fill:#14171c;stroke:#ff6b6b;stroke-width:1.5}.star.cross{stroke:#ff6b6b;stroke-width:1.7}#map .dot{stroke:#14171c;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}.dot.on{stroke:#fff!important;stroke-width:3!important}
+body.wide{grid-template-columns:1fr!important}.wide aside{display:none}.wide #map{height:100vh}[hidden]{display:none!important}#side{position:fixed;top:12px;right:356px;z-index:1}.wide #side{right:12px}#q{display:block;width:100%;margin:4px 0;padding:6px 8px;background:#222831;color:inherit;border:1px solid #4d5866;font:inherit}h3{font-size:13px;margin:10px 0 2px;color:#a4adb9}#lists li{cursor:pointer}#lists li img{width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:6px}i.sq{border-radius:1px}aside{height:100vh;overflow:auto;padding:16px;border-left:1px solid #333b46}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}
+p{margin:0 0 8px;color:#a4adb9}select{background:#222831;color:inherit;border:1px solid #4d5866;padding:4px}ul{list-style:none;margin:0;padding:0}
+li{padding:5px 6px;border-radius:4px}li:hover,li.on{background:#262d37}li small{color:#a4adb9;display:block}a{color:#8cc4ff}i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+i.taken{background:#6f7a88}i.left{background:#ffb454}i.unknown{background:#7fb4e6}i.new{background:#d79bea}button{background:#222831;color:inherit;border:1px solid #4d5866;padding:4px 8px;cursor:pointer}ol{margin:4px 0 8px;padding-left:20px;color:#a4adb9}#guide li{cursor:pointer}#guide ol li{cursor:auto;padding:1px 0}#route,#ride-line{fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}#aim{fill:none;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}#ride-line{stroke-dasharray:8 6}#target strong{font-size:15px}#card{display:none}.wide #card{display:block;position:fixed;left:16px;bottom:16px;z-index:1;width:min(320px,calc(100vw - 32px));padding:12px 14px;background:#1b2027;border:1px solid #4d5866;border-radius:6px}#card small,#card strong,#card span{display:block}#card small,#card span{color:#a4adb9}#card strong{font-size:16px}#card span{margin-top:3px}#card button{margin-top:8px}#card .why,.why{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.stock{margin:2px 0 6px}#lists .stock li,.stock li{padding:2px 0;cursor:auto;display:flex;justify-content:space-between;gap:10px}.stock li:hover{background:none}.stock small{text-align:right;max-width:60%}.stock .bought{opacity:.55}details summary{cursor:pointer;color:#a4adb9;font-size:13px}.why small{flex-basis:100%;color:#a4adb9}#card .why button{margin:0}.why button{border-radius:12px;padding:3px 10px;font-size:13px}.why button[aria-pressed=true]{background:#ffb454;border-color:#ffb454;color:#14171c}#you{fill:#5fd38d;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}#start{fill:#5fd38d;stroke:#14171c;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}#err{color:#ff8f8f}
+@media(max-width:760px){body{grid-template-columns:1fr;height:auto}#map,aside{height:60vh}#side{right:12px}}
+</style></head><body><svg id="map" aria-label="Map of rooms and pickups"></svg>
+<button id="side" aria-controls="panel" aria-expanded="true">Hide panel</button><div id="card" hidden><small id="ckind"></small><strong id="cname"></strong><span id="cinfo"></span><span id="cstep"></span><div class="why" id="cwhy" hidden></div><button id="cskip"></button> <button id="cshare" title="Copy this item's ID"></button> <button id="cclear">Clear target</button></div><aside id="panel"><h1>Silksong pickups</h1><p id="info">Loading…</p><p id="err" role="alert"></p>
+<p><span id="live">Looking for the game…</span><br><label><input type="checkbox" id="follow" disabled> Follow me</label></p><label>Save slot <select id="slot"><option>1<option>2<option>3</select></label><p><label><input type="checkbox" id="hide"> Hide discovered</label></p><fieldset id="focus"><legend>Focus on <small id="fnote"></small></legend><div class="why" id="kinds"></div><label>Area <select id="area"></select></label> <button id="fclear">Show everything</button></fieldset><fieldset id="pins"><legend>Map pins</legend></fieldset><p><label for="q">Search</label><input type="search" id="q" placeholder="Name, area, room, type or ID" autocomplete="off"><span id="found" role="status"></span></p><section id="target" hidden><h2>Tracking</h2><strong id="tname"></strong><p id="tinfo"></p><div id="tsteps"></div><div id="tstock"></div><div class="why" id="twhy" hidden></div><button id="tskip"></button> <button id="tshare" title="Copy this item's ID"></button> <button id="tclear">Clear target</button></section><div id="near"><h2>Nearest to you</h2><p id="from"></p><button id="bench" hidden>Use last bench</button> <label><input type="checkbox" id="locked"> Include ones I can't reach yet</label> <label><input type="checkbox" id="been"> Only route to or through rooms I've been in</label> <label><input type="checkbox" id="ride"> Use Bellways and the Ventrica</label><ul id="guide"></ul></div><div id="lists"></div></aside>
+<script>
+const Z={Tut:'Moss Grotto',Bonetown:'Bone Bottom',Bone:'The Marrow',Crawl:'Wormways',Dock:'Deep Docks',Wilds:'Far Fields',Ant:"Hunter's March",Belltown:'Bellhart',Weavehome:'Weavenest Atla',Dust:"Sinner's Road",Wisp:'Wisp Thicket',Swamp:'Bilewater',Aqueduct:'Putrified Ducts',Coral_Caves:'Sands of Karak',Slab:'The Slab',Peak:'Mount Fay',Song:'Choral Chambers',Under:'Underworks',Library:'Whispering Vaults',Hang:'High Halls',Cog:'Cogwork Core',Ward:'Whiteward',Arborium:'Memorium',Cradle:'The Cradle',Clover:'Verdania',Abyss:'The Abyss'};
+const PINS={bench:'Benches',bellway:'Bellways',ventrica:'Ventrica',shop:'Shops',caravan:'Flea caravan',boat:'Boat'},ONE={bench:'Bench',bellway:'Bellway station',ventrica:'Ventrica station',shop:'Shop',caravan:'Flea caravan',boat:'Boat'};
+const T={left:'Left behind',unknown:'No record in save',new:'Room not visited yet',taken:'Taken'},$=q=>document.querySelector(q),svg=$('#map'),NS='http://www.w3.org/2000/svg';
+let box,full=1,last='',origin=null,guided='',moved=0,cur;
+const el=(n,a,p,t)=>{const e=n==='svg'?0:p===svg||p.ownerSVGElement?document.createElementNS(NS,n):document.createElement(n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;p.append(e);return e};
+// Dot radius on screen: 4.5px zoomed out, rising to 13.5px at 4x zoom and staying there
+const size=()=>{const m=svg.getScreenCTM();if(!m||!box)return;const k=Math.min(3,Math.max(1,(full/box[2])**.8));for(const c of svg.querySelectorAll('circle'))c.setAttribute('r',(c.id==='aim'?10:c.id?5.5:4.5)*k/m.a);const q=8*k/m.a;for(const r of svg.querySelectorAll('rect.dot')){r.setAttribute('width',q);r.setAttribute('height',q);r.setAttribute('x',r.dataset.x-q/2);r.setAttribute('y',r.dataset.y-q/2)}for(const a of svg.querySelectorAll('.star'))a.setAttribute('transform',`translate(${a.dataset.x} ${a.dataset.y}) scale(${k/m.a})`);const e=13*k/m.a;for(const p of svg.querySelectorAll('.pin')){p.setAttribute('width',e);p.setAttribute('height',e);p.setAttribute('x',p.dataset.x-e/2);p.setAttribute('y',-p.dataset.y-e/2)}};
+// Curly quotes and accents should not stop a match
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g,'');
+let items=[];
+// Items you removed from Nearest. The server keeps them for each save slot in removed.json
+const WHY={absent:'Not here',ability:'Needs an ability',route:'Route is blocked',have:'Already collected',later:'Saving it for later',none:'No reason'};
+const whyCut=uid=>cur.removed[uid];
+async function setCuts(changes){
+  asks++;for(const k in changes)if(changes[k])cur.removed[k]=changes[k];else delete cur.removed[k];
+  draw(cur);
+  try{const r=await fetch('/removed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:+$('#slot').value,changes})});if(!r.ok)throw Error();tick();return true}
+  catch{keepError=Date.now()+10000;$('#err').textContent='Could not save that change. Is the tracker running?';tick()}
+}
+// Removals used to live in this browser under the item's name and place
+async function moveOldCuts(s){
+  const name='cut-'+$('#slot').value,old=JSON.parse(localStorage[name]||'null');if(!old)return;
+  const list=Array.isArray(old)?old.map(k=>[k,'none']):Object.entries(old),changes={};
+  for(const [k,why] of list){const p=s.pickups.find(p=>keyOf(p.label.replace(/ \(.*\)$/,''),p.scene,p.x,p.y)===k);if(p)changes[p.uid]=why==='spot'?'absent':why}
+  delete localStorage[name];if(Object.keys(changes).length&&!await setCuts(changes))localStorage[name]=JSON.stringify(old);
+}
+// The item whose reasons are showing. Choosing one for the nearest item holds it as the target until you answer
+let asking=null;
+const stopAsking=()=>{const held=asking?.held;asking=null;if(held)setTarget(null)};
+async function copyId(id,b){try{await navigator.clipboard.writeText(id);b.dataset.copied=1;b.textContent='Copied';setTimeout(()=>{delete b.dataset.copied;b.textContent='Copy '+b.dataset.id},1500)}catch{prompt('Copy this item ID:',id)}}
+function buttons(pick){
+  const key=pick?.uid,why=key&&whyCut(key),open=!!pick?.open&&(!!why||asking?.key===key);
+  for(const c of 'ct'){
+    const skip=$(`#${c}skip`),box=$(`#${c}why`),row=JSON.stringify([key,why,open]);
+    skip.hidden=!pick?.open;const copy=$(`#${c}share`);copy.hidden=!pick;box.hidden=!open;if(!pick)continue;
+    copy.dataset.id=key;if(!copy.dataset.copied)copy.textContent='Copy '+key;copy.onclick=()=>copyId(key,copy);
+    skip.textContent=why?'Put back in Nearest':open?'Keep it':'Remove from Nearest';
+    skip.onclick=()=>{if(why)setCuts({[key]:null});else if(open){stopAsking();buttons(pick)}else{asking={key,held:!target};if(!target)setTarget(pick);buttons(pick)}};
+    if(box.dataset.row===row)continue;box.dataset.row=row;box.replaceChildren();if(!open)continue;
+    el('small',{},box,why?'Removed because:':'Why remove it?');
+    for(const k in WHY)el('button',{'aria-pressed':why===k},box,WHY[k]).onclick=()=>{setCuts({[key]:k});if(asking)stopAsking()}}
+}
+let keepError=0;
+const stockLine=h=>{const n=k=>h.stock.filter(i=>i.status===k).length,parts=[[n('sale'),'to buy'],[n('later')+h.hidden,'not offered yet'],[n('bought'),'bought']].filter(p=>p[0]);return h.gone?'Stock':parts.map(p=>p.join(' ')).join(', ')||'Stock'};
+function listStock(h,parent){
+  const ul=el('ul',{class:'stock'},parent),price=i=>`${i.cost} rosaries${i.also.map(a=>' + '+a).join('')}`;
+  for(const k of ['sale','always','later','bought'])for(const i of h.stock.filter(i=>i.status===k)){const li=el('li',{class:k},ul);el('span',{},li,i.name);
+    el('small',{},li,k==='bought'?'Bought':price(i)+(k==='always'?', restocks':k==='later'?`, once ${i.waits}`:''))}
+  if(h.hidden)el('li',{},ul,`${h.hidden} more later`);
+}
+// What to focus on: any number of kinds and one area. With none chosen, everything counts
+const KINDS={ability:'Abilities',crest:'Crests and lockets',tool:'Tools',health:'Health and silk',upgrade:'Upgrades',flea:'Fleas',relic:'Relics',rosary:'Rosaries',shard:'Shell shards',chest:'Chests',other:'Quest items and other'};
+const kindOf=p=>{const n=p.label;return /^(Mask Shard|Spool Fragment|Silk Heart)/.test(n)?'health':/^(Memory Locket|Vesticrest|Crest of)/.test(n)?'crest':p.group==='Abilities'||p.group==='Silk skills'?'ability':p.group==='Tools'?'tool':p.group||/^(Craftmetal|Pale Oil)/.test(n)?'upgrade':
+  n.startsWith('Lost Flea')?'flea':/^(Frayed Rosary|Rosary|Your cocoon)/.test(n)?'rosary':/^(Shard Bundle|Great Shard)/.test(n)?'shard':n==='Chest'?'chest':/^(Bone Scroll|Psalm Cylinder|Weaver Effigy|Weaver Record|Choral Commandment|Ancient Egg)/.test(n)?'relic':'other'};
+let focus={kinds:[],area:''};try{focus={...focus,...JSON.parse(localStorage.focus||'{}')}}catch{}
+const inArea=p=>!focus.area||!!p.zone&&areaOf(p.zone)===focus.area,inFocus=p=>inArea(p)&&(!focus.kinds.length||focus.kinds.includes(kindOf(p)));
+const focusing=()=>!!(focus.kinds.length||focus.area);
+const setFocus=f=>{focus={...focus,...f};localStorage.focus=JSON.stringify(focus);filter();showGuide()};
+for(const k in KINDS)el('button',{'data-kind':k},$('#kinds')).onclick=()=>setFocus({kinds:focus.kinds.includes(k)?focus.kinds.filter(x=>x!==k):[...focus.kinds,k]});
+$('#area').onchange=()=>setFocus({area:$('#area').value});$('#fclear').onclick=()=>setFocus({kinds:[],area:''});
+function showFocus(){
+  const all=cur.pickups,left={};for(const p of all)if(p.status!=='taken'&&inArea(p)){const k=kindOf(p);left[k]=(left[k]||0)+1}
+  for(const b of $('#kinds').children){const k=b.dataset.kind,on=focus.kinds.includes(k);b.textContent=`${KINDS[k]} ${left[k]||0}`;b.setAttribute('aria-pressed',on);b.hidden=!on&&!all.some(p=>kindOf(p)===k)}
+  const names=[...new Set([...all,...cur.shops].filter(p=>p.zone).map(p=>areaOf(p.zone)).concat(focus.area||[]))].sort(),sel=$('#area');
+  if(sel.dataset.names!==names.join('|')){sel.dataset.names=names.join('|');sel.replaceChildren();el('option',{value:''},sel,'All areas');for(const n of names)el('option',{value:n},sel,n)}
+  sel.value=focus.area;$('#fclear').hidden=!focusing();$('#fnote').textContent=focusing()?'':'(everything; numbers are what is left)';
+}
+function filter(){
+  if(cur)showFocus();
+  const words=norm($('#q').value).split(/\s+/).filter(Boolean),hide=$('#hide').checked;let n=0;
+  for(const i of items){const hit=words.every(w=>i.text.includes(w)),show=words.length?hit:i.focus()&&!(i.taken&&hide)||!!i.uid&&i.uid===target?.uid;if(words.length&&hit)n++;
+    i.li.hidden=!show||i.pin&&!words.length;for(const m of [i.mark,i.star])if(m)m.style.display=show?'':'none'}
+  for(const b of [...document.querySelectorAll('#lists section')].reverse())b.hidden=!b.querySelector('li:not([hidden]):not(.stock li)');
+  for(const b of document.querySelectorAll('#lists section[data-count]')){
+    const L=items.filter(i=>b.contains(i.li)&&i.focus()),n=L.filter(i=>i.taken).length,c=b.dataset.count;b.firstChild.textContent=b.dataset.name+(c==='all'?` (${L.length})`:c==='of'?` (${n} of ${L.length})`:`, ${n} of ${L.length}`)}
+  $('#near').hidden=!!words.length;$('#found').textContent=words.length?`${n} match${n===1?'':'es'}`:'';
+}
+const goTo=(x,y)=>{if($('#follow').checked)return;const w=Math.min(box[2],full/5),h=box[3]*w/box[2];box=[x-w/2,y-h/2,w,h];view()};
+const view=()=>{svg.setAttribute('viewBox',box.join(' '));size()};
+const markHere=()=>{for(const im of svg.querySelectorAll('image[data-room]'))im.classList.toggle('here',!!cur.start&&cur.parent[im.dataset.room]===cur.start[0])};
+// A picture that fails to load, say while the server restarts, is asked for again
+const retry=(i,src,set)=>{let n=0;i.addEventListener('error',()=>setTimeout(()=>set(src+(src.includes('?')?'&':'?')+'try='+ ++n),Math.min(500*2**n,10000)))};
+const pics={};
+function draw(s){
+  const h=Math.floor(s.playTime/3600),m=Math.floor(s.playTime%3600/60);
+  $('#info').textContent=`${s.percent}% complete, ${h}h ${m}m played. ${s.saved?'Saved '+new Date(s.saved*1000).toLocaleString():'Live from the game'}.`;
+  if(target?.open&&s.pickups.some(p=>p.status==='taken'&&keyOf(p.label,p.scene,p.x,p.y)===target.key)){target=null;s.target=null}
+  cur=s;svg.hovered=undefined;const key=$('#slot').value+'|'+s.rev+'|'+s.version+JSON.stringify([origin,s.removed])+s.rooms.length;if(key===last){markHere();if(guideKey(s)!==guided)showGuide();return}
+  if(last[0]!==$('#slot').value&&s.rooms.length){const x=s.rooms.flatMap(r=>[r[1]-r[3]/2,r[1]+r[3]/2]),y=s.rooms.flatMap(r=>[-r[2]-r[4]/2,-r[2]+r[4]/2]),a=Math.min(...x),b=Math.min(...y);box=[a-.5,b-.5,Math.max(...x)-a+1,Math.max(...y)-b+1];full=box[2];view()}
+  last=key;svg.replaceChildren();$('#lists').replaceChildren();
+  const seen=Object.fromEntries(s.rooms.map(r=>[r[0],r[6]]));
+  for(const [n,[x,y,width,height]] of Object.entries(s.art)){let i=pics[n+s.version];if(!i){const src=`/art/${encodeURIComponent(n)}.png?v=${s.version}`;i=pics[n+s.version]=el('image',{x,y,width,height,'data-room':n},svg);retry(i,src,u=>i.setAttribute('href',u));i.setAttribute('href',src)}i.setAttribute('class',seen[n]?'':'unseen');svg.append(i)}
+  el('title',{id:'tip'},svg);markHere();
+  loadMasks(s);
+  const areas={};for(const r of s.rooms)if(s.art[r[0]])(areas[r[5]]??=[]).push(r);
+  const mid=v=>v.sort((a,b)=>a-b)[v.length>>1];
+  for(const z in areas)if(z!=='Song_Gate'&&z!=='Dust Maze')el('text',{x:mid(areas[z].map(r=>r[1])),y:-mid(areas[z].map(r=>r[2])),class:'area'},svg,Z[z]||z.replace(/_/g,' '));
+  items=[];const lists=$('#lists'),place=p=>`${p.zone?Z[p.zone]||p.zone.replace(/_/g,' '):'Not on this map'}${p.scene?', room '+p.scene:''}`;
+  const head=(text,count,parent=lists,tag='h2')=>{const box=el('section',count?{'data-name':text,'data-count':count}:{},parent);el(tag,{},box,text);return el('ul',{},box)};
+  const add=(p,ul,note)=>{
+    const need=p.missing.length?`Needs ${p.missing[0]}`:'',cut=p.status!=='taken'&&!!whyCut(p.uid),gone=cut?'Removed from Nearest: '+WHY[whyCut(p.uid)].toLowerCase():'';let star=null;
+    const li=el('li',{},ul),on=v=>()=>{c?.classList.toggle('on',v);li.classList.toggle('on',v)};let c=null;
+    if(p.x!==null){c=p.group?el('rect',{class:'dot '+p.status,'data-x':p.x,'data-y':-p.y},svg):el('circle',{cx:p.x,cy:-p.y,r:.16,class:'dot '+p.status},svg);
+      if(cut){c.classList.add('cut');star=el('path',{class:'star cross',d:'M-3.6-3.6L3.6 3.6M-3.6 3.6L3.6-3.6','data-x':p.x,'data-y':-p.y},svg)}
+      else if(need)star=el('path',{class:'star',d:'M0-2.8V2.8M-2.42-1.4L2.42 1.4M-2.42 1.4L2.42-1.4','data-x':p.x,'data-y':-p.y},svg);
+      el('title',{},c,`${p.label} (${need?'* '+need:T[p.status].toLowerCase()}${cut?', '+gone.replace('R','r'):''})`);const choose=()=>setTarget(targetFor(p.label,p,p.zone?areaOf(p.zone):'Not on this map',{uid:p.uid,open:p.status!=='taken'}));
+      c.onclick=()=>{if(moved>4)return;choose();li.scrollIntoView({block:'center',behavior:'smooth'})};
+      li.onclick=e=>{if(e.target.tagName!=='A'){choose();goTo(p.x,-p.y)}}}
+    el('i',{class:p.status+(p.group?' sq':'')},li);
+    if(p.marker)el('a',{href:'https://mapgenie.io/hollow-knight-silksong/maps/pharloom?locationIds='+p.marker,target:'_blank',rel:'noopener'},li,p.label);else li.append(p.label);
+    el('small',{},li,place(p)+(need?'. * '+need:note||(p.marker?'':', no MapGenie match'))+(cut?'. '+gone:''));
+    for(const e of [c,li])if(e){e.onmouseenter=on(true);e.onmouseleave=on(false)}
+    items.push({li,mark:c,star,uid:p.uid,focus:()=>inFocus(p),taken:p.status==='taken',text:norm([p.label,place(p),p.uid,p.group,need||T[p.status],gone].join(' '))})};
+  const U=s.pickups.filter(p=>p.group);
+  if(U.length){const ul=head('Unlocks','of').parentNode;
+    for(const g of ['Abilities','Silk skills','Crests','Tools','Upgrades']){const L=U.filter(p=>p.group===g);if(!L.length)continue;
+      const u=head(g,'part',ul,'h3');
+      for(const st of ['left','unknown','new','taken'])for(const p of L.filter(p=>p.status===st))add(p,u,`. ${T[st]}`)}}
+  for(const st of ['left','unknown','new','locked','taken']){const L=s.pickups.filter(p=>!p.group&&(p.missing.length?'locked':p.status)===st);if(!L.length)continue;
+    const ul=head(st==='locked'?'Needs something you lack':T[st],'all');for(const p of L)add(p,ul)}
+  if(s.shops.length){const ul=head('Shops','all');for(const h of s.shops){
+    const where=(h.scene?place({zone:h.zone,scene:h.scene}):'')+(h.note?`${h.scene?'. ':''}${h.note}`:''),li=el('li',{},ul,h.name);el('small',{},li,where);
+    h.choose=()=>setTarget(targetFor(h.name,h,h.zone?areaOf(h.zone):'',{uid:h.uid}));
+    const more=el('details',{},li);el('summary',{},more,stockLine(h));listStock(h,more);
+    if(h.x!==null)li.onclick=e=>{if(!e.target.closest('details')){h.choose();goTo(h.x,-h.y)}};
+    items.push({li,uid:h.uid,focus:()=>!focus.kinds.length&&inArea(h),text:norm([h.name,h.uid,'shop',where,...h.stock.map(i=>i.name)].join(' '))})}}
+  const pins=s.pins.filter(p=>localStorage['pin-'+p.kind]!=='off');
+  if(pins.length){const ul=head('Map pins');for(const p of pins){
+    const shop=p.kind==='shop'&&s.shops.find(h=>h.pin===p.at),name=(shop?`${shop.name}'s shop`:ONE[p.kind])+(p.locked?' (not unlocked)':''),i=el('image',{class:'pin'+(p.locked?' locked':''),href:`/pins/${p.kind}.png`,'data-x':p.x,'data-y':p.y},svg);
+    svg.insertBefore(i,svg.querySelector('.dot'));el('title',{},i,`${name}, ${p.at}`);
+    const li=el('li',{},ul);el('img',{src:`/pins/${p.kind}.png`,alt:''},li);li.append(name);const r=s.rooms.find(r=>r[0]===p.at),z=r?place({zone:r[5],scene:p.at}):'room '+p.at;el('small',{},li,z);const choose=shop?shop.choose:()=>setTarget(targetFor(name,{scene:p.room,x:p.x,y:p.y},z,{uid:p.uid}));i.onclick=()=>{if(moved<=4)choose()};li.onclick=()=>{choose();goTo(p.x,-p.y)};
+    items.push({li,mark:i,pin:true,focus:()=>true,text:norm(`${name} ${p.uid} ${PINS[p.kind]} ${z}`)})}}
+  filter();
+  showGuide();moveOldCuts(s);
+}
+// Route drawing: search the room art for a path along the floor (dark fill), crossing walls or gaps only where nothing else connects.
+const RES=50,masks={},paths={};
+const mask=(n,src)=>masks[n]??=new Promise(ok=>{const im=new Image();retry(im,src,u=>im.src=u);im.onload=()=>{
+  const W=im.width,H=im.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,W,H).data,v=new Uint8Array(W*H);let top=0;
+  for(let i=0;i<v.length;i++)if(d[i*4+3]>200)top=Math.max(top,d[i*4],d[i*4+1],d[i*4+2]);
+  for(let i=0;i<v.length;i++)if(d[i*4+3]>20)v[i]=Math.max(d[i*4],d[i*4+1],d[i*4+2])<top*.55?2:1;
+  ok({W,H,v})};im.src=src});
+// Rooms are picked by the drawing under the cursor, because their bounding boxes overlap
+const ready={};
+const loadMasks=s=>{for(const n in s.art)if(!ready[n])mask(n,`/art/${encodeURIComponent(n)}.png?v=${s.version}`).then(m=>ready[n]=m,()=>{})};
+function roomAt(e){
+  if(!cur||e.target.classList?.contains('dot')||e.target.classList?.contains('pin'))return null;
+  const q=svg.getScreenCTM().inverse(),X=q.a*e.clientX+q.e,Y=q.d*e.clientY+q.f;let hit=null;
+  for(const n in cur.art){const [x,y,w,h]=cur.art[n],m=ready[n];if(!m||X<x||Y<y||X>=x+w||Y>=y+h)continue;
+    const v=m.v[Math.floor((Y-y)/h*m.H)*m.W+Math.floor((X-x)/w*m.W)];if(v===2)return cur.parent[n];if(v)hit=cur.parent[n]}
+  return hit;
+}
+async function findPath(s,g){
+  const from=g.line[0],to=g.line.at(-1),names=Object.keys(s.art).filter(n=>g.rooms.includes(s.parent[n]));
+  const ms=await Promise.all(names.map(n=>mask(n,`/art/${encodeURIComponent(n)}.png?v=${s.version}`)));
+  const xs=[from[0],to[0]],ys=[-from[1],-to[1]];
+  for(const n of names){const [x,y,a,b]=s.art[n];xs.push(x,x+a);ys.push(y,y+b)}
+  const X=Math.min(...xs)-.1,Y=Math.min(...ys)-.1,W=Math.ceil((Math.max(...xs)-X+.1)*RES),H=Math.ceil((Math.max(...ys)-Y+.1)*RES),N=W*H;
+  const floor=new Uint8Array(N),wall=new Uint8Array(N);
+  names.forEach((n,k)=>{const [x,y,a,b]=s.art[n],m=ms[k];for(let j=0;j<m.H;j++)for(let i=0;i<m.W;i++){const t=m.v[j*m.W+i];if(!t)continue;
+    const q=Math.floor((y+(j+.5)*b/m.H-Y)*RES)*W+Math.floor((x+(i+.5)*a/m.W-X)*RES);if(t===2)floor[q]=1;else wall[q]=1}});
+  const cost=new Uint16Array(N).fill(300);
+  for(let i=0;i<N;i++)if(floor[i]&&!wall[i])cost[i]=2;
+  for(let i=W;i<N-W;i++)if(cost[i]===2&&(cost[i-1]===300||cost[i+1]===300||cost[i-W]===300||cost[i+W]===300))cost[i]=6;
+  const at=p=>Math.min(H-2,Math.max(1,Math.floor((-p[1]-Y)*RES)))*W+Math.min(W-2,Math.max(1,Math.floor((p[0]-X)*RES)));
+  const a=at(from),z=at(to),dist=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),Q=[];
+  const push=(d,i)=>{let k=Q.length;Q.push([d,i]);while(k){const u=(k-1)>>1;if(Q[u][0]<=d)break;Q[k]=Q[u];k=u}Q[k]=[d,i]};
+  const pop=()=>{const r=Q[0],l=Q.pop();if(Q.length){let k=0;for(;;){let c=2*k+1;if(c>=Q.length)break;if(c+1<Q.length&&Q[c+1][0]<Q[c][0])c++;if(Q[c][0]>=l[0])break;Q[k]=Q[c];k=c}Q[k]=l}return r};
+  dist[a]=0;push(0,a);
+  while(Q.length){const [d,i]=pop();if(i===z)break;if(d>dist[i])continue;const x=i%W,y=(i/W)|0;
+    for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){if(!dx&&!dy)continue;const u=x+dx,v=y+dy;if(u<0||v<0||u>=W||v>=H)continue;
+      const j=v*W+u,e=d+cost[j]*(dx&&dy?1.414:1);if(e<dist[j]){dist[j]=e;prev[j]=i;push(e,j)}}}
+  let P=[],blocked=0;for(let i=z;i>=0;i=prev[i]){if(cost[i]===300)blocked++;P.push([X+(i%W+.5)/RES,Y+(((i/W)|0)+.5)/RES])}
+  P.reverse();P[0]=[from[0],-from[1]];P[P.length-1]=[to[0],-to[1]];
+  for(let r=0;r<3;r++)P=P.map((p,i)=>i&&i<P.length-1?[(P[i-1][0]+2*p[0]+P[i+1][0])/4,(P[i-1][1]+2*p[1]+P[i+1][1])/4]:p);
+  return {points:P.filter((p,i)=>i%2===0||i===P.length-1),blocked,length:P.length};
+}
+let route=null,straight=false;
+// Points are [x,y], with a third value on those reached by a ride or an unknown way, which are drawn dashed
+function paintRoute(points){
+  let walk='',ride='';points.forEach((p,i)=>{const at=q=>q[0].toFixed(3)+','+q[1].toFixed(3);if(!i)return;if(p[2])ride+=`M${at(points[i-1])}L${at(p)}`;else walk+=(i===1||points[i-1][2]?'M'+at(points[i-1]):'')+'L'+at(p)});
+  for(const [id,d] of [['route',walk],['ride-line',ride]]){let l=svg.querySelector('#'+id);if(!l){l=el('path',{id},svg);svg.insertBefore(l,svg.querySelector('.pin,.dot,circle'))}l.setAttribute('d',d)}
+}
+const clearRoute=()=>{svg.querySelectorAll('#route,#ride-line').forEach(e=>e.remove());route=null};
+const guideKey=s=>JSON.stringify([s.start,s.guide,s.target,target?.key]);
+async function drawRoute(s,g){
+  const old=Object.keys(paths);for(const k of old.slice(0,-300))delete paths[k];
+  const key=JSON.stringify([g.line,g.rooms]),legs=[];
+  // One leg per room, so the line takes the exits the route chose and not a shortcut through a closed gate
+  for(let i=1;i<g.line.length;i++){const line=[g.line[i-1],g.line[i]],room=g.at[i];
+    legs.push(g.rides.includes(i-1)?{points:line.map((p,k)=>k?[p[0],-p[1],1]:[p[0],-p[1]])}:g.at[i-1]===room?paths[JSON.stringify([line,room])]??=findPath(s,{line,rooms:[room]}):{points:line.map(p=>[p[0],-p[1]])})}
+  let points=(await Promise.all(legs)).flatMap(l=>l.points).filter((p,i,a)=>!i||p[2]||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>.001);
+  for(let r=0;r<6;r++)points=points.map((p,i)=>i&&i<points.length-1&&!p[2]&&!points[i+1][2]?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p);
+  if(cur!==s&&JSON.stringify(cur.start)!==JSON.stringify(s.start)||svg.dataset.route!==key)return;
+  straight=false;route=points;paintRoute(points);
+}
+// The target is what the line leads to: the marker you clicked, or the nearest pickup when none is chosen
+let target=null;
+const keyOf=(label,scene,x,y)=>[label,scene,x,y].join('|');
+const setTarget=t=>{target=t;filter();tick()};
+const targetFor=(label,p,where,extra={})=>({key:keyOf(label,p.scene,p.x,p.y),label,scene:p.scene,x:p.x,y:p.y,where,needs:p.needs||'',...extra});
+const areaOf=z=>Z[z]||z.replace(/_/g,' ');
+const trip=g=>`about ${g.distance} tiles, ${g.changes} room change${g.changes===1?'':'s'}${g.rides.length?`, ${g.rides.length} ride${g.rides.length===1?'':'s'}`:''}${g.missing.length?'. Needs '+g.missing.join(', '):''}${g.blocked?(g.why==='closed gate'?'. Blocked by a closed gate':'. The way there '+g.why):g.why?'. Not sure you can get there: '+g.why:''}`;
+function showGuide(){
+  const s=cur,ul=$('#guide');ul.replaceChildren();svg.querySelectorAll('#start,#aim').forEach(e=>e.remove());guided=guideKey(s);$('#bench').hidden=!origin;$('#bench').textContent=me?'Use my location':'Use last bench';
+  $('#from').textContent=s.start?s.live?`From where you are, in ${s.start[0]}. To start elsewhere, turn off Follow me and click a room on the map.`:`From ${origin?(s.start[3]?'the bench':'the centre'):'your last bench'} in ${s.start[0]}. Click a room on the map to change it.`:'Click a room on the map to set where you are.';
+  const G=s.guide.filter(g=>$('#locked').checked||!g.missing.length&&!g.blocked).filter(g=>!whyCut(g.uid)&&(!focusing()||s.pickups.some(p=>p.uid===g.uid&&inFocus(p)))).slice(0,6);if(!G.length)el('li',{},ul,focusing()?"Nothing you're focusing on is reachable by a known route.":$('#been').checked?"Nothing reachable through rooms you've been in.":'Nothing reachable by a known route.');
+  const steps=(g,p)=>{const ol=el('ol',{},p);g.steps.forEach(t=>el('li',{},ol,t));if(!g.steps.length)el('li',{},ol,'It is in this room.')};
+  G.forEach((g,i)=>{const [x,y]=g.line.at(-1),k=keyOf(g.label,g.scene,x,y),on=target?k===target.key:!i,li=el('li',on?{class:'on'}:{},ul);
+    if(g.marker)el('a',{href:'https://mapgenie.io/hollow-knight-silksong/maps/pharloom?locationIds='+g.marker,target:'_blank',rel:'noopener'},li,g.label);else li.append(g.label);
+    el('small',{},li,`${areaOf(g.zone)}, ${trip(g)}${g.unlock?'. Unlock: may need a purchase, quest, boss or ability':''}`);
+    li.onclick=e=>{if(e.target.tagName!=='A')setTarget(targetFor(g.label,{scene:g.scene,x,y,needs:(s.pickups.find(p=>keyOf(p.label,p.scene,p.x,p.y)===k)||{}).needs},areaOf(g.zone),{uid:g.uid,open:true}))};
+    if(on&&!target)steps(g,li)});
+  const goal=target?s.target:G[0],name=target?target.label:G[0]?.label,where=target?target.where:G[0]&&areaOf(G[0].zone);
+  const text=goal?`${where}, ${trip(goal)}`:target?`${where}. ${$('#been').checked?"No route through rooms you've been in":'No known route'}, so the line is straight`:'';
+  $('#target').hidden=!target;$('#card').hidden=!name;
+  if(target){$('#tname').textContent=name;$('#tinfo').textContent=text;$('#tsteps').replaceChildren();if(goal)steps(goal,$('#tsteps'))}
+  const shop=target&&s.shops.find(h=>h.uid===target.uid);$('#tstock').replaceChildren();if(shop){el('h3',{},$('#tstock'),stockLine(shop));listStock(shop,$('#tstock'))}
+  $('#ckind').textContent=target?'Tracking':'Nearest to you';$('#cname').textContent=name||'';$('#cinfo').textContent=text+(shop?`. ${stockLine(shop)}`:'');$('#cstep').textContent=goal?goal.steps[0]?`Next: ${goal.steps[0]}`:'It is in this room.':'';$('#cclear').hidden=!target;
+  const first=G[0]&&{scene:G[0].scene,x:G[0].line.at(-1)[0],y:G[0].line.at(-1)[1]};
+  buttons(target||(first&&targetFor(G[0].label,{...first,needs:(s.pickups.find(p=>keyOf(p.label,p.scene,p.x,p.y)===keyOf(G[0].label,first.scene,first.x,first.y))||{}).needs},areaOf(G[0].zone),{uid:G[0].uid,open:true})));
+  if(goal){svg.dataset.route=JSON.stringify([goal.line,goal.rooms]);drawRoute(s,goal)}
+  else{svg.dataset.route='';clearRoute();
+    if(target&&s.start){straight=true;route=[[s.start[1],-s.start[2]],[target.x,-target.y,1]];paintRoute(route)}}
+  if(target)el('circle',{id:'aim',cx:target.x,cy:-target.y,r:.2},svg);
+  if(s.start&&!s.live)el('circle',{id:'start',cx:s.start[1],cy:-s.start[2],r:.2},svg);
+  size();moved60=true;
+}
+// Live position: the server sends one every 30 ms, and each screen frame glides toward the newest one
+let glide=null;
+const aim=(d,old)=>{
+  const now=performance.now(),to=d.at;if(!to){glide=null;return}
+  const from=glide&&spotAt(now),jump=!from||!old||old.room!==d.room||Math.hypot(to[0]-from[0],to[1]-from[1])>.3;
+  glide={from:jump?to:from,to,start:now,time:Math.min(60,Math.max(30,now-(glide?.start??0)))}};
+const spotAt=t=>{const k=Math.min(1,(t-glide.start)/glide.time);return [0,1].map(i=>glide.from[i]+(glide.to[i]-glide.from[i])*k)};
+let me=null,moved60=false,asked=[0,0],askedAt=0,askedRoom='';
+const feed=new EventSource('/live');
+feed.onmessage=e=>{const d=JSON.parse(e.data);
+  if(!d){if(me){me=null;moved60=true;tick()}return}
+  if(String(d.slot)!==$('#slot').value){if(me){me=null;moved60=true}return}
+  const first=!me;aim(d,me);me=d;moved60=true;if(first)tick()};
+feed.addEventListener('found',e=>{if(cur&&JSON.parse(e.data)!==cur.rev)tick()});
+feed.onerror=()=>{if(me){me=null;moved60=true}};
+function frame(){
+  requestAnimationFrame(frame);if(!moved60||!cur||!box)return;moved60=false;
+  let dot=svg.querySelector('#you');const now=performance.now(),p=me?.at&&glide?spotAt(now):null;if(p&&now-glide.start<glide.time)moved60=true;$('#follow').disabled=!me;
+  $('#live').textContent=!me?'Game not running, or this save is not open':p?me.inside?`Live: ${me.inside}, shown at its door in ${me.room}`:`Live: ${me.room}`:`Live: ${me.room}, which this map does not draw`;
+  if(!p){dot?.remove();return}
+  const x=p[0],y=-p[1];if(!dot){dot=el('circle',{id:'you'},svg);size()}
+  dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+  if($('#follow').checked){box[0]=x-box[2]/2;box[1]=y-box[3]/2;svg.setAttribute('viewBox',box.join(' '))}
+  if(!cur.live||origin){if(!origin&&Date.now()-askedAt>1000){askedAt=Date.now();tick()}return}
+  let off=0;const line=svg.querySelector('#route');
+  if(route&&line){let k=0,best=Infinity;route.forEach((q,i)=>{const d=Math.hypot(q[0]-x,q[1]-y);if(d<best){best=d;k=i}});off=straight?0:best;if(straight)k=0;
+    paintRoute([[x,y],...route.slice(k+1)])}
+  // Ask for a fresh route on a room change, when off the line, or after some distance
+  const far=Math.hypot(x-asked[0],y-asked[1]);
+  if((me.room!==askedRoom||far>.4||off>.12&&far>.06)&&Date.now()-askedAt>700){asked=[x,y];askedAt=Date.now();askedRoom=me.room;tick()}
+}
+requestAnimationFrame(frame);
+let asks=0;
+async function tick(){const n=++asks;try{const to=target&&{scene:target.scene,x:target.x,y:target.y,needs:target.needs},r=await fetch('/state?slot='+$('#slot').value+($('#been').checked?'&been=1':'')+($('#ride').checked?'&ride=1':'')+(origin?`&room=${encodeURIComponent(origin)}`:'')+(to?`&to=${encodeURIComponent(JSON.stringify(to))}`:'')),s=await r.json();if(n!==asks)return;if(s.error)throw Error(s.error);if(Date.now()>keepError)$('#err').textContent='';draw(s)}catch(e){$('#err').textContent='Could not read the save: '+e.message}}
+svg.onwheel=e=>{e.preventDefault();if(!box)return;const k=e.deltaY>0?1.15:.87,q=svg.getScreenCTM().inverse(),x=q.a*e.clientX+q.e,y=q.d*e.clientY+q.f;box=[x-(x-box[0])*k,y-(y-box[1])*k,box[2]*k,box[3]*k];view()};
+svg.onclick=e=>{if(moved>4||me&&$('#follow').checked)return;const n=roomAt(e);if(n){origin=n;tick()}};
+svg.onpointermove=e=>{if(!box)return;if(e.buttons&1&&moved>4)$('#follow').checked=false;if(!e.buttons){const n=roomAt(e);if(n!==svg.hovered){svg.hovered=n;for(const im of svg.querySelectorAll('image[data-room]'))im.classList.toggle('hover',!!n&&cur.parent[im.dataset.room]===n);const t=$('#tip');if(t)t.textContent=n?n+(cur.rooms.find(r=>r[0]===n)?.[6]?'':' (not visited yet)'):''}return}if(!(e.buttons&1))return;const q=svg.getScreenCTM().inverse();moved+=Math.abs(e.movementX)+Math.abs(e.movementY);box[0]-=e.movementX*q.a;box[1]-=e.movementY*q.d;view()};
+for(const k in PINS){const l=el('label',{},$('#pins')),b=el('input',{type:'checkbox'},l);b.checked=localStorage['pin-'+k]!=='off';el('img',{src:`/pins/${k}.png`,alt:''},l);l.append(' '+PINS[k]);b.onchange=()=>{localStorage['pin-'+k]=b.checked?'on':'off';last=last[0];if(cur)draw(cur)}}
+onresize=size;$('#hide').checked=localStorage.hide==='1';$('#hide').onchange=()=>{localStorage.hide=$('#hide').checked?'1':'';filter()};$('#q').oninput=filter;$('#q').onkeydown=e=>{if(e.key==='Escape'){$('#q').value='';filter()}else if(e.key==='Enter')$('#lists li:not([hidden])')?.click()};
+const panel=open=>{document.body.classList.toggle('wide',!open);$('#side').textContent=open?'Hide panel':'Show panel';$('#side').setAttribute('aria-expanded',open);localStorage.panel=open?'':'off';size()};$('#side').onclick=()=>panel(document.body.classList.contains('wide'));panel(localStorage.panel!=='off');svg.onpointerdown=()=>{moved=0};$('#slot').onchange=()=>{origin=null;me=null;target=null;tick()};$('#bench').onclick=()=>{origin=null;tick()};$('#follow').onchange=()=>{if($('#follow').checked&&me?.at){const w=Math.min(box[2],full/5),h=box[3]*w/box[2];box=[me.at[0]-w/2,-me.at[1]-h/2,w,h];view()}moved60=true};$('#locked').onchange=()=>showGuide();$('#ride').checked=localStorage.ride!=='off';$('#ride').onchange=()=>{localStorage.ride=$('#ride').checked?'':'off';tick()};$('#been').checked=localStorage.been==='1';$('#been').onchange=()=>{localStorage.been=$('#been').checked?'1':'';tick()};for(const b of ['#tclear','#cclear'])$(b).onclick=()=>setTarget(null);tick();setInterval(tick,10000);
+</script></body></html>
