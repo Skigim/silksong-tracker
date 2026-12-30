@@ -497,6 +497,7 @@ export function makeTracker(DATA, GATES, CLIMBS) {
   /** Visited rooms, shown rooms, room records, and pickups with their status. */
   function found(save, everything) {
     const pd = save.playerData, visited = new Set(pd.scenesVisited.map(s => s.toLowerCase())), shown = everything ? new Set(ROOM_CASE.keys()) : visited;
+    for (const name of Object.entries(DATA.act3.with).filter(([, others]) => others.every(o => visited.has(o.toLowerCase()))).map(([name]) => name.toLowerCase())) visited.add(name); // pieces the game reveals along with other rooms
     const records = list => new Map(list.map(e => [node(e.SceneName.toLowerCase(), e.ID), e.Value]));
     const bools = records(save.sceneData.persistentBools.serializedList), hits = records(save.sceneData.persistentInts.serializedList);
     const tools = new Set(pd.Tools.savedData.filter(t => t.Data.IsUnlocked).map(t => t.Name)), relics = new Set(pd.Relics.savedData.filter(r => r.Data.IsCollected).map(r => r.Name));
@@ -536,7 +537,8 @@ export function makeTracker(DATA, GATES, CLIMBS) {
     const pd = save.playerData, {visited, shown, bools, pickups} = found(save, everything), last = startIn(pd.respawnScene, pd.respawnMarkerName);
     let start = origin ? startIn(origin) : last;
     if (start && last && start[0] === last[0]) start = last;
-    const ways = new Passages(pd, bools, visited), allowed = been && start ? new Set([...visited, start[0].toLowerCase()]) : shown, stops = ride ? stations(pd) : [];
+    const ways = new Passages(pd, bools, visited), allowed = new Set(been && start ? [...visited, start[0].toLowerCase()] : shown), stops = ride ? stations(pd) : [];
+    if (!pd.blackThreadWorld) for (const name of DATA.act3.in) allowed.delete(name.toLowerCase()); // the ruins do not exist before Act 3
     const lead = list => start ? guide(pd, visited, allowed, list, start, ways, stops) : [];
     if (target) {
       const listed = pickups.find(p => p.scene === target.scene && p.x === target.x && p.y === target.y); // a listed item knows more about what it needs than the page sends
@@ -547,7 +549,7 @@ export function makeTracker(DATA, GATES, CLIMBS) {
     const pins = mapPins(pd, bools, visited, everything), stores = shops(pd, visited, everything);
     return {rev: crc32(JSON.stringify([pins, stores, pickups, rooms])), percent: pd.completionPercentage, playTime: pd.playTime, here: pd.respawnScene, live: false,
       target: target && lead([target])[0] || null, start: start && [start[0], ...toMap(start[0], ...start[1]), start[2]], guide: lead(pickups), rooms, pins, shops: stores,
-      art: pick(DATA.art), parent: pick(PARENT), pickups};
+      art: pick(DATA.art), parent: pick(PARENT), pickups, act3: {on: !!pd.blackThreadWorld, out: DATA.act3.out, in: DATA.act3.in}};
   }
 
   return {state};

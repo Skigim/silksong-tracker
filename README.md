@@ -11,6 +11,7 @@ A live map of what you have found, and what you have not, in *Hollow Knight: Sil
 - Lists each shop's stock, what it costs and what you have bought.
 - Filters by kind and area, and searches everything.
 - Hides rooms you have not visited, to avoid spoilers.
+- Switches to the Act 3 map when your save reaches it. A checkbox shows either version.
 
 ## What you need
 

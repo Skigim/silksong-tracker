@@ -652,6 +652,7 @@ def found(slot, save):
     """(visited rooms, shown rooms, room records, pickups with their status)"""
     pd = save['playerData']
     visited = {s.lower() for s in pd['scenesVisited']} | WALKED.get(slot, set())
+    visited |= {name.lower() for name, others in DATA['act3']['with'].items() if visited.issuperset(o.lower() for o in others)}  # pieces the game reveals along with other rooms
     shown = set(ROOM_CASE) if show_all() else visited
     bools = {(e['SceneName'].lower(), e['ID']): e['Value'] for e in save['sceneData']['persistentBools']['serializedList']}
     hits = {(e['SceneName'].lower(), e['ID']): e['Value'] for e in save['sceneData']['persistentInts']['serializedList']}
@@ -717,6 +718,8 @@ def state(slot, origin=None, target=None, been=False, ride=False):
     if target:  # a listed item knows more about what it needs than the page sends
         target |= next(({'missing': p['missing']} for p in pickups if (p['scene'], p['x'], p['y']) == (target['scene'], target['x'], target['y'])), {})
     allowed = shown & visited | {start[0].lower()} if been and start else shown  # rooms a route may use
+    if not pd.get('blackThreadWorld'):  # the ruins do not exist before Act 3
+        allowed = allowed - {name.lower() for name in DATA['act3']['in']}
     stops = stations(pd) if ride else []
     aim = guide(pd, visited, allowed, [target], start, ways, stops) if target and start else []
     rooms = [[name, *r, name.lower() in visited] for name, r in DATA['rooms'].items() if name.lower() in shown]
@@ -724,7 +727,7 @@ def state(slot, origin=None, target=None, been=False, ride=False):
             'here': pd['respawnScene'], 'live': tracking, 'target': aim[0] if aim else None,
             'start': [start[0], *to_map(start[0], *start[1]), start[2]] if start else None,
             'guide': guide(pd, visited, allowed, pickups, start, ways, stops) if start else [], 'rooms': rooms, 'pins': map_pins(pd, bools, visited, show_all()), 'shops': shops(pd, visited, show_all()), 'art': {r[0]: DATA['art'][r[0]] for r in rooms if r[0] in DATA['art']},
-            'parent': {r[0]: PARENT[r[0]] for r in rooms if r[0] in PARENT}, 'pickups': pickups}
+            'parent': {r[0]: PARENT[r[0]] for r in rooms if r[0] in PARENT}, 'pickups': pickups, 'act3': {'on': bool(pd.get('blackThreadWorld')), 'out': DATA['act3']['out'], 'in': DATA['act3']['in']}}
 
 
 STREAMS = [0]  # open live streams

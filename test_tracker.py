@@ -46,6 +46,32 @@ class Saves(Isolated):
         status = {p['label']: p['status'] for p in tracker.found(1, taken)[3] if p['scene'] == room and not p.get('unlock')}
         self.assertEqual(status, {'Weaver Record Sprint Challenge': 'taken', 'Silkspeed Anklets': 'left'})
 
+    def test_ruins_come_with_act_3(self):
+        def state(**player):
+            made = save(['Hang_07', 'Song_25', 'Song_Tower_Destroyed'], respawnScene='Song_25', respawnMarkerName='', completionPercentage=0, **player)
+            self.swap(tracker, 'load_slot', lambda slot: (0, made))  # these stand in for the save folder, the settings and the running game
+            self.swap(tracker, 'show_all', lambda: False)
+            self.swap(tracker, 'here_now', lambda: None)
+            self.swap(tracker.live, 'progress', lambda: None)
+            return tracker.state(1)
+        self.assertFalse(state()['act3']['on'])
+        later = state(blackThreadWorld=True)
+        self.assertTrue(later['act3']['on'])
+        self.assertIn('Tube_Hub_Destroyed', later['art'])  # revealed along with the tower
+        self.assertNotIn('Song_Tower_Destroyed_Top', later['art'])  # needs the ruined Cradle too
+
+    def test_routes_avoid_the_ruins_before_act_3(self):
+        ruins = set(tracker.DATA['act3']['in'])
+        for act3 in (False, True):
+            made = save(respawnScene='Song_25', respawnMarkerName='', completionPercentage=0, blackThreadWorld=act3, hasSuperJump=True)
+            self.swap(tracker, 'load_slot', lambda slot: (0, made))  # these stand in for the save folder, the settings and the running game
+            self.swap(tracker, 'show_all', lambda: True)
+            self.swap(tracker, 'here_now', lambda: None)
+            self.swap(tracker.live, 'progress', lambda: None)
+            aim = {'label': '', 'zone': '', 'marker': None, 'status': 'left', 'needs': '', 'scene': 'Cog_10_Destroyed', 'x': 3.6, 'y': 9.0}
+            target = tracker.state(1, target=aim)['target']
+            self.assertEqual(bool(target and ruins & set(target['rooms'])), act3)
+
     def test_revision_follows_the_cocoon(self):
         def at(x):
             return tracker.revision(1, save(['Tut_01'], HeroCorpseScene='Tut_01', HeroCorpseMoneyPool=100, HeroDeathScenePos={'x': x, 'y': 5}))

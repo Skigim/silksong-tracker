@@ -49,14 +49,14 @@ def main(out):
         file = home.externals[p['m_FileID'] - 1].path.split('/')[-1].lower() if p['m_FileID'] else home.name.lower()
         return everything.get((file, p['m_PathID']))
 
-    # A room drawn in stages keeps its finished picture in a script's fullSprite
+    # A room drawn in stages keeps its finished picture in a script's fullSprite. In a room that starts hidden (state 0) that field is a leftover, often a neighbour's picture
     for o in env.objects:
         if o.assets_file is home and o.type.name == 'MonoBehaviour':
             try:
                 t = o.read_typetree()
             except Exception:
                 continue
-            if 'fullSprite' in t:
+            if t.get('fullSprite') and t['initialState']:
                 full[t['m_GameObject']['m_PathID']] = sprite(t['fullSprite'])
 
     def owner(t):
