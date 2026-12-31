@@ -1,0 +1,170 @@
+# Fixes reported issues and publishes the fixes. Off until the repository variable AUTOFIX is "on".
+#
+# Each run takes the oldest issue that tickets.py clears. The jobs are apart so that no single one can do harm:
+#   fix      reads the issue and writes a patch. It can reach neither GitHub nor Vercel.
+#   check    runs the patched code against the tests. It holds no secrets.
+#   publish  holds the keys, and runs nothing that the patch may change.
+name: Fix issues
+on:
+  issues:
+    types: [opened, reopened, labeled, unlabeled]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: fix-issues
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pick:
+    if: vars.AUTOFIX == 'on' && (github.event_name == 'workflow_dispatch' || github.event.sender.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      number: ${{ steps.pick.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main, persist-credentials: false}
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B tickets.py > tickets.json
+          jq '.ready[0] // empty' tickets.json > issue.json
+          echo "number=$(jq -r '.number // empty' issue.json)" >> "$GITHUB_OUTPUT"
+      - if: steps.pick.outputs.number != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: issue, path: issue.json}
+
+  fix:
+    needs: pick
+    if: needs.pick.outputs.number != ''
+    runs-on: windows-latest # live.py, which tracker.py loads, needs Windows
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      fixed: ${{ steps.result.outputs.fixed }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main, persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.13'}
+      - run: |
+          pip install --quiet cryptography
+          npm install --global --silent @anthropic-ai/claude-code@2.1.358
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: issue, path: '${{ runner.temp }}/work'}
+      - env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1' # keeps the token from the commands Claude runs
+          SCHEMA: '{"type":"object","properties":{"fixed":{"type":"boolean"},"commit":{"type":"string"},"summary":{"type":"string"}},"required":["fixed","commit","summary"],"additionalProperties":false}'
+        run: |
+          cat .github/fix-issue.md "$RUNNER_TEMP/work/issue.json" | claude -p --output-format json --json-schema "$SCHEMA" --max-turns 80 \
+            --setting-sources project --strict-mcp-config --no-session-persistence --permission-mode acceptEdits \
+            --tools "Read,Edit,Glob,Grep,Bash" --allowedTools "Bash(python *)" "Bash(node *)" "Bash(git diff *)" "Bash(git status *)" "Bash(git checkout -- *)" \
+            > "$RUNNER_TEMP/answer.json"
+      - id: result
+        run: |
+          jq -e '.structured_output' "$RUNNER_TEMP/answer.json" > "$RUNNER_TEMP/work/result.json"
+          git diff --binary > "$RUNNER_TEMP/work/fix.patch"
+          echo "fixed=$(jq -r .fixed "$RUNNER_TEMP/work/result.json")" >> "$GITHUB_OUTPUT"
+          jq -r .summary "$RUNNER_TEMP/work/result.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: fix, path: '${{ runner.temp }}/work'}
+
+  check:
+    needs: fix
+    if: needs.fix.outputs.fixed == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main, persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.13'}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: fix, path: '${{ runner.temp }}/work'}
+      - run: python -B .github/apply_fix.py "$RUNNER_TEMP/work/fix.patch"
+      - run: |
+          pip install --quiet cryptography
+          python -B -m unittest
+
+  publish:
+    needs: [pick, check]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.13'}
+      - run: npm install --global --silent vercel@69.11.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: fix, path: '${{ runner.temp }}/work'}
+      - env:
+          NUMBER: ${{ needs.pick.outputs.number }}
+        run: |
+          python -B .github/apply_fix.py "$RUNNER_TEMP/work/fix.patch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          { jq -r '.commit | split("\n")[0]' "$RUNNER_TEMP/work/result.json"; printf '\nFixes #%s\n' "$NUMBER"; } > "$RUNNER_TEMP/message"
+          # Vercel deploys only commits written by the project's owner
+          git commit --quiet --all --file "$RUNNER_TEMP/message" --author "Skigim <217411484+Skigim@users.noreply.github.com>"
+      - env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_dIfutk2Uvt3E4RVFNnBJXaI7
+          VERCEL_PROJECT_ID: prj_MAiGEh6Dtil4EriwcJr2yfoNDh1V
+        run: python -B publish.py --tested
+
+  report:
+    needs: [pick, fix, check, publish]
+    if: always() && needs.pick.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMBER: ${{ needs.pick.outputs.number }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main, persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true # there is none if the fixing job failed
+        with: {name: fix, path: work}
+      - env:
+          FIXED: ${{ needs.fix.outputs.fixed }}
+          PUBLISHED: ${{ needs.publish.result }}
+        run: |
+          summary=$(jq -r .summary work/result.json 2>/dev/null || true)
+          if [ "$PUBLISHED" = success ]; then
+            printf '%s\n\nThis is live now. Reload the page to see it.\n' "$summary" > comment
+            gh issue comment "$NUMBER" --body-file comment
+            gh issue close "$NUMBER"
+          else
+            gh issue edit "$NUMBER" --add-label "needs owner"
+            if [ "$FIXED" = false ]; then printf '%s\n' "$summary" > comment
+            else printf 'The automatic fix did not go through. Details: %s\n' "$RUN" > comment; fi
+            gh issue comment "$NUMBER" --body-file comment
+          fi
+      # The issue just handled is closed or labelled by now, so this ends
+      - run: |
+          if [ "$(python3 -B tickets.py | jq '.ready | length')" -gt 0 ]; then gh workflow run fix-issues.yml; fi

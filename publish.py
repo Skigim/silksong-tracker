@@ -1,4 +1,7 @@
-"""Tests, pushes and deploys what is committed on main, then checks that the live page matches. Stops at the first problem. Needs the vercel command, signed in, and site/ linked to its project."""
+"""Tests, pushes and deploys what is committed on main, then checks that the live page matches. Stops at the first problem. Needs the vercel command, signed in, and site/ linked to its project.
+
+With --tested it skips the tests, for a workflow that ran them in a job without the keys.
+"""
 import shutil, subprocess, sys, time, urllib.request
 from pathlib import Path
 
@@ -28,8 +31,9 @@ def main():
     run('git', 'fetch', 'origin', 'main')
     if run('git', 'rev-list', 'HEAD..origin/main'):
         raise SystemExit('GitHub has commits that this folder lacks. Pull them first.')
-    print('Testing', flush=True)
-    run(sys.executable, '-B', '-m', 'unittest')
+    if '--tested' not in sys.argv:
+        print('Testing', flush=True)
+        run(sys.executable, '-B', '-m', 'unittest')
     build_site.build(SITE)
     run('git', 'push', 'origin', 'main')
     print('Deploying', flush=True)

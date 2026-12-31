@@ -48,6 +48,10 @@ A visitor can add live tracking by running `helper.py`. It sends the running gam
 
 The local address above is allowed already, so you can also run `python helper.py` and press "Go live". Chrome asks visitors before it lets a site reach their computer.
 
+## Automatic fixes
+
+"Report" on an item opens a GitHub issue. `.github/workflows/fix-issues.yml` has Claude fix it, tests the patch, publishes it and answers on the issue. It handles the owner's own issues, and other people's once the owner adds the `approved` label. What it cannot settle gets the label `needs owner`; remove that to have it try again. It runs only while the repository variable `AUTOFIX` is `on`, and needs the secrets `CLAUDE_CODE_OAUTH_TOKEN` (repository) and `VERCEL_TOKEN` (environment `production`).
+
 ## Spoilers
 
 The map shows only rooms you have visited. To see everything, create `settings.json` beside `tracker.py`:

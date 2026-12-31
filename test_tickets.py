@@ -1,5 +1,6 @@
-"""Checks which GitHub issues may be worked on without asking. Run with: python -m unittest"""
-import unittest
+"""Checks which GitHub issues may be worked on without asking, and which patches may be applied. Run with: python -m unittest"""
+import subprocess, sys, tempfile, unittest
+from pathlib import Path
 
 from tickets import ready, tidy
 
@@ -40,6 +41,45 @@ class Tickets(unittest.TestCase):
         said = [{'body': body, 'author': {'login': who}, 'editor': editor and {'login': editor}} for who, body, editor in
                 (('Skigim', 'mine', None), ('stranger', 'theirs', None), ('Skigim', 'altered', 'stranger'))]
         self.assertEqual(tidy(issue('Skigim', comments=said))['comments'], ['mine'])
+
+
+class Patches(unittest.TestCase):
+    def apply(self, change):
+        """What data.json holds after apply_fix.py takes the patch that a change makes, or None if refused, and what it says."""
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+
+            def git(*arguments):
+                return subprocess.run(['git', '-c', 'core.autocrlf=false', '-c', 'user.name=t', '-c', 'user.email=t@t', *arguments], cwd=folder, check=True, capture_output=True).stdout
+
+            for file in ('data.json', 'index.html', 'publish.py'):
+                (folder / file).write_text('old\n')
+            git('init', '--quiet')
+            git('add', '.')
+            git('commit', '--quiet', '-m', 'start')
+            change(folder, git)
+            git('add', '--all')
+            patch = git('diff', '--cached', '--binary')
+            git('reset', '--hard', '--quiet')
+            (folder / 'fix.patch').write_bytes(patch)
+            done = subprocess.run([sys.executable, '-B', Path(__file__).parent / '.github/apply_fix.py', 'fix.patch'], cwd=folder, capture_output=True, encoding='utf-8')
+            return None if done.returncode else (folder / 'data.json').read_text(), done.stderr
+
+    def refused(self, why, change):
+        applied, said = self.apply(change)
+        self.assertIsNone(applied)
+        self.assertIn('Refused: ' + why, said)
+
+    def test_edits(self):
+        self.assertEqual(self.apply(lambda d, git: (d / 'data.json').write_text('new\n')), ('new\n', ''))
+
+    def test_refusals(self):
+        self.refused('the patch is empty', lambda d, git: None)
+        self.refused('it touches publish.py', lambda d, git: [(d / n).write_text('new\n') for n in ('data.json', 'publish.py')])
+        self.refused('it touches new.py', lambda d, git: (d / 'new.py').write_text('new\n'))
+        self.refused('it touches publish.py', lambda d, git: git('mv', '-f', 'publish.py', 'index.html'))
+        self.refused('it does more than edit', lambda d, git: (d / 'data.json').unlink())
+        self.refused('it does more than edit', lambda d, git: (d / 'save.js').write_text('new\n'))
 
 
 if __name__ == '__main__':
