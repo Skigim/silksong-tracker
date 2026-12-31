@@ -112,7 +112,7 @@ aside{border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0
 <div id="over"><button id="menub" aria-haspopup="dialog" title="Save and settings">Menu</button><div id="liveline"><span id="live">Not in game</span><label><input type="checkbox" id="follow" disabled> Follow</label></div><p class="err" role="alert"></p></div>
 <button id="side" aria-controls="panel" aria-expanded="true">Hide</button>
 <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="fit" aria-label="Show the whole map" title="Whole map">⤢</button></div>
-<section id="card" hidden><small id="ckind"></small><strong id="cname"></strong><span id="cinfo"></span><span id="cstep"></span><details id="cmore" hidden></details><div class="row"><button id="cclear">Done</button><button id="cskip" class="quiet"></button><button id="cshare" class="quiet" title="Copy this item's ID"></button><a id="cmap" target="_blank" rel="noopener">MapGenie</a></div><div class="why" id="cwhy" hidden></div></section>
+<section id="card" hidden><small id="ckind"></small><strong id="cname"></strong><span id="cinfo"></span><span id="cstep"></span><details id="cmore" hidden></details><div class="row"><button id="cclear">Untrack</button><button id="cfree">Clear filters</button><button id="clocked">Show locked</button><button id="cskip" class="quiet"></button><a id="cmap" target="_blank" rel="noopener">MapGenie</a><a id="creport" target="_blank" rel="noopener" title="Report a mistake on GitHub">Report</a></div><div class="why" id="cwhy" hidden></div></section>
 <aside id="panel">
 <div id="find"><input type="search" id="q" placeholder="Search items and areas" aria-label="Search" autocomplete="off"><span id="found" role="status"></span></div>
 <details id="focus"><summary id="fname">Filters</summary><div class="why" id="kinds"></div><div class="row"><select id="area" aria-label="Area"></select><button id="fclear" class="quiet">Clear</button></div>
@@ -175,12 +175,16 @@ async function moveOldCuts(s){
 // The item whose reasons are showing. Choosing one for the nearest item holds it as the target until you answer
 let asking=null;
 const stopAsking=()=>{const held=asking?.held;asking=null;if(held)setTarget(null)};
-async function copyId(id,b){try{await navigator.clipboard.writeText(id);b.dataset.copied=1;b.textContent='Copied';setTimeout(()=>{delete b.dataset.copied;b.textContent=b.dataset.id},1500)}catch{prompt('Copy this item ID:',id)}}
+// A GitHub issue with the item filled in. Nothing is sent until the visitor submits it there
+function reportLink(pick){
+  const p=cur.pickups.find(p=>p.uid===pick.uid),why=whyCut(pick.uid),g=target?cur.target:cur.guide.find(g=>g.uid===pick.uid);
+  const facts=[`Item: ${pick.label}${pick.where?`, ${pick.where}`:''}`,`ID: ${pick.uid}`,p&&`Shown as: ${[T[p.status],...p.missing.map(m=>'needs '+m)].join(', ')}`,why&&`Hidden because: ${WHY[why]}`,g&&`Route from ${cur.start[0]}: ${g.steps.join('; ')||'same room'}`].filter(Boolean);
+  return 'https://github.com/Skigim/silksong-tracker/issues/new?'+new URLSearchParams({title:`${pick.label} (${pick.uid})`,body:`What is wrong?\n\n\n---\n${facts.join('\n').slice(0,3000)}`})}
 function buttons(pick){
   const key=pick?.uid,why=key&&whyCut(key),open=!!pick?.open&&(!!why||asking?.key===key);
   const skip=$('#cskip'),box=$('#cwhy'),row=JSON.stringify([key,why,open]);
-  skip.hidden=!pick?.open;const copy=$('#cshare');copy.hidden=!pick||!TRACKER;box.hidden=!open;if(!pick)return;
-  copy.dataset.id=key;if(!copy.dataset.copied)copy.textContent=key;copy.onclick=()=>copyId(key,copy);
+  skip.hidden=!pick?.open;$('#creport').hidden=!key;box.hidden=!open;if(!pick)return;
+  if(key)$('#creport').href=reportLink(pick);
   skip.textContent=why?'Unhide':open?'Cancel':'Hide';
   skip.onclick=()=>{if(why)setCuts({[key]:null});else if(open){stopAsking();buttons(pick)}else{asking={key,held:!target};if(!target)setTarget(pick);buttons(pick)}};
   if(box.dataset.row===row)return;box.dataset.row=row;box.replaceChildren();if(!open)return;
@@ -204,7 +208,7 @@ const inArea=p=>!focus.area||!!p.zone&&areaOf(p.zone)===focus.area,inFocus=p=>in
 const focusing=()=>!!(focus.kinds.length||focus.area);
 const setFocus=f=>{focus={...focus,...f};localStorage.focus=JSON.stringify(focus);filter();showGuide()};
 for(const k in KINDS)el('button',{'data-kind':k},$('#kinds')).onclick=()=>setFocus({kinds:focus.kinds.includes(k)?focus.kinds.filter(x=>x!==k):[...focus.kinds,k]});
-$('#area').onchange=()=>setFocus({area:$('#area').value});$('#fclear').onclick=()=>setFocus({kinds:[],area:''});
+$('#area').onchange=()=>setFocus({area:$('#area').value});for(const b of ['#fclear','#cfree'])$(b).onclick=()=>setFocus({kinds:[],area:''});
 function showFocus(){
   const all=cur.pickups,left={};for(const p of all)if(p.status!=='taken'&&inArea(p)){const k=kindOf(p);left[k]=(left[k]||0)+1}
   for(const b of $('#kinds').children){const k=b.dataset.kind,on=focus.kinds.includes(k);b.textContent=`${KINDS[k]} ${left[k]||0}`;b.setAttribute('aria-pressed',on);b.hidden=!on&&!left[k]}
@@ -370,20 +374,25 @@ const areaAt=n=>{const r=cur.rooms.find(r=>r[0]===n);return r?areaOf(r[5]):''};
 function plainStep(t){
   const [,from,what]=t.match(/^(.+?): (.*)$/),exit=what.match(/^(\w+ exit) \((.+?)\) to (.+?)(?: \(not visited yet\))?$/),next=exit&&areaAt(exit[3]);
   const text=exit?exit[1]+(exit[2]==='middle'?'':` (${exit[2]})`)+(next&&next!==areaAt(from)?` to ${next}`:''):what;return text[0].toUpperCase()+text.slice(1)}
+// Why Nearest is empty: [what, why, how many locked items it leaves out]
+function whyEmpty(s){
+  if(!s.start)return ['No starting point','Rest at a bench or go live.',0];
+  const left=s.pickups.filter(p=>p.status!=='taken'&&inFocus(p)),open=new Set(left.filter(p=>!whyCut(p.uid)).map(p=>p.uid)),locked=$('#locked').checked?0:s.guide.filter(g=>open.has(g.uid)).length;
+  return [focusing()?'Nothing nearby matches your filters':'Nothing in reach',locked?`${many(locked,'locked item')} left.`:open.size?`${many(open.size,'item')} left, with no known route.`:left.length?`${many(left.length,'item')} left, hidden by you.`:`Nothing left to find${s.rooms.some(r=>!r[6])?'':' in rooms you\u2019ve visited'}.`,locked]}
 function showGuide(){
   const s=cur,ul=$('#guide');ul.replaceChildren();svg.querySelectorAll('#start,#aim').forEach(e=>e.remove());guided=guideKey(s);
   $('#from').textContent=s.start?s.live?'from you':'from your last bench':'';
-  const G=s.guide.filter(g=>$('#locked').checked||!g.missing.length&&!g.blocked).filter(g=>!whyCut(g.uid)&&(!focusing()||s.pickups.some(p=>p.uid===g.uid&&inFocus(p)))).slice(0,6);if(!G.length)el('li',{'data-none':''},ul,'Nothing in reach.');
+  const G=s.guide.filter(g=>$('#locked').checked||!g.missing.length&&!g.blocked).filter(g=>!whyCut(g.uid)&&(!focusing()||s.pickups.some(p=>p.uid===g.uid&&inFocus(p)))).slice(0,6);const none=G.length?null:whyEmpty(s);if(none)el('small',{},el('li',{'data-none':''},ul,none[0]),none[1]);
   G.forEach((g,i)=>{const [x,y]=g.line.at(-1),k=keyOf(g.label,g.scene,x,y),on=target?k===target.key:!i,li=el('li',on?{class:'on'}:{},ul);
     li.append(g.label);el('small',{},li,`${areaOf(g.zone)} \u00b7 ${trip(g)}`);
     li.onclick=()=>{setTarget(targetFor(g.label,{scene:g.scene,x,y,needs:(s.pickups.find(p=>keyOf(p.label,p.scene,p.x,p.y)===k)||{}).needs},areaOf(g.zone),{uid:g.uid,marker:g.marker,open:true}))};});
   const goal=target?s.target:G[0],name=target?target.label:G[0]?.label,where=target?target.where:G[0]&&areaOf(G[0].zone);
   const text=goal?`${where} \u00b7 ${trip(goal)}`:target?`${where} \u00b7 no known route`:'';
-  const card=$('#card'),shop=target&&s.shops.find(h=>h.uid===target.uid);card.hidden=!name;
+  const card=$('#card'),shop=target&&s.shops.find(h=>h.uid===target.uid);card.hidden=false;$('#cfree').hidden=!!name||!focusing();$('#clocked').hidden=!!name||!none[2];
   $('#cmap').hidden=!target?.marker;if(target?.marker)$('#cmap').href='https://mapgenie.io/hollow-knight-silksong/maps/pharloom?locationIds='+target.marker;
   $('#cstep').textContent=goal?.steps[0]?plainStep(goal.steps[0]):'';const more=$('#cmore'),rest=shop?1:(goal?.steps.length||0)-1;more.hidden=rest<1;more.replaceChildren();
   if(rest>0){el('summary',{},more,shop?'Stock':many(rest,'more step'));if(shop)listStock(shop,more);else{const ol=el('ol',{start:2},more);for(const t of goal.steps.slice(1))el('li',{},ol,plainStep(t))}}
-  $('#ckind').textContent=target?'Tracking':'Nearest';$('#cname').textContent=name||'';$('#cinfo').textContent=text+(shop?` \u00b7 ${stockLine(shop)}`:'');$('#cclear').hidden=!target;
+  $('#ckind').textContent=target?'Tracking':'Nearest';$('#cname').textContent=name||none[0];$('#cinfo').textContent=(name?text:none[1])+(shop?` \u00b7 ${stockLine(shop)}`:'');$('#cclear').hidden=!target;
   const first=G[0]&&{scene:G[0].scene,x:G[0].line.at(-1)[0],y:G[0].line.at(-1)[1]};
   buttons(target||(first&&targetFor(G[0].label,{...first,needs:(s.pickups.find(p=>keyOf(p.label,p.scene,p.x,p.y)===keyOf(G[0].label,first.scene,first.x,first.y))||{}).needs},areaOf(G[0].zone),{uid:G[0].uid,open:true})));
   if(goal){svg.dataset.route=JSON.stringify([goal.line,goal.rooms]);drawRoute(s,goal)}
@@ -447,7 +456,7 @@ function listen(turn,place){
     feed.close();keepPlaying();lost();$('#liveline').hidden=true; // browsers differ on when they retry, so the page does it
     const access=await helperAccess();if(link!==turn)return;
     if(access!=='granted')disconnect('Blocked. Allow local network access for this site in your browser, then try again.');
-    else{$('#linked').textContent='Live tracking isn\u2019t running';$('#livehelp').open=!localStorage.link;turn.again=setTimeout(()=>listen(turn,place),3000)}};
+    else{$('#linked').textContent='Live tracking isn\u2019t running';if(!turn.helped&&!localStorage.link)$('#livehelp').open=true;turn.helped=true;turn.again=setTimeout(()=>listen(turn,place),3000)}};
 }
 // Chrome asks before a site may reach this computer. Browsers that do not ask do not know the question
 const helperAccess=async()=>{try{return(await navigator.permissions.query({name:'loopback-network'})).state}catch{return 'granted'}};
@@ -553,7 +562,7 @@ grip.onpointerdown=e=>{if(e.button)return;grip.setPointerCapture(e.pointerId);co
 grip.onlostpointercapture=()=>{grip.onpointermove=null;document.body.classList.remove('sizing');keepWidth()};
 grip.ondblclick=()=>{setWidth();delete localStorage.width;grip.setAttribute('aria-valuenow',widthNow())};
 grip.onkeydown=e=>{const by={ArrowLeft:20,ArrowRight:-20}[e.key];if(by){e.preventDefault();setWidth(widthNow()+by);keepWidth()}};
-const panel=open=>{document.body.classList.toggle('wide',!open);$('#side').textContent=open?'Hide':'List';$('#side').setAttribute('aria-expanded',open);localStorage.panel=open?'on':'off'};$('#side').onclick=()=>panel(document.body.classList.contains('wide'));panel(localStorage.panel!=='off');$('#slot').onchange=()=>{ruins=null;setRoom(null);me=null;target=null;tick()};$('#rclear').onclick=()=>setRoom(null);$('#follow').onchange=()=>{if($('#follow').checked&&me?.at){const w=Math.min(box[2],full/5),h=box[3]*w/box[2];box=[me.at[0]-w/2,-me.at[1]-h/2,w,h];view()}moved60=true};$('#locked').onchange=()=>showGuide();$('#ride').checked=localStorage.ride!=='off';$('#ride').onchange=()=>{localStorage.ride=$('#ride').checked?'':'off';tick()};$('#been').checked=localStorage.been==='1';$('#been').onchange=()=>{localStorage.been=$('#been').checked?'1':'';tick()};$('#cclear').onclick=()=>setTarget(null);
+const panel=open=>{document.body.classList.toggle('wide',!open);$('#side').textContent=open?'Hide':'List';$('#side').setAttribute('aria-expanded',open);localStorage.panel=open?'on':'off'};$('#side').onclick=()=>panel(document.body.classList.contains('wide'));panel(localStorage.panel!=='off');$('#slot').onchange=()=>{ruins=null;setRoom(null);me=null;target=null;tick()};$('#rclear').onclick=()=>setRoom(null);$('#follow').onchange=()=>{if($('#follow').checked&&me?.at){const w=Math.min(box[2],full/5),h=box[3]*w/box[2];box=[me.at[0]-w/2,-me.at[1]-h/2,w,h];view()}moved60=true};$('#locked').onchange=()=>showGuide();$('#clocked').onclick=()=>$('#locked').click();$('#ride').checked=localStorage.ride!=='off';$('#ride').onchange=()=>{localStorage.ride=$('#ride').checked?'':'off';tick()};$('#been').checked=localStorage.been==='1';$('#been').onchange=()=>{localStorage.been=$('#been').checked?'1':'';tick()};$('#cclear').onclick=()=>setTarget(null);
 if(TRACKER){tick();setInterval(tick,10000)}else{for(let n=1;n<10;n++){const kept=stored('save-'+n);if(kept)saves[n]=kept}showSlots();(rules??=loadRules()).catch(()=>{rules=null});$('#connect').onclick=()=>{if(link){delete localStorage.link;disconnect()}else connect()};onpagehide=keepPlaying;
   if(localStorage.link)helperAccess().then(a=>{if(a==='granted'&&!link)connect()})}
 </script></body></html>
