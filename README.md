@@ -78,9 +78,11 @@ The map shows only rooms you have visited. To see everything, create `settings.j
 | `save.js` | Reads save files in the browser |
 | `helper.py`, `build_helper.py` | Live tracking for the page on its own, and the script that packs it for download |
 | `build_site.py` | Gathers the files to publish |
+| `publish.py` | Tests, pushes, deploys and checks the live site |
+| `tickets.py` | Lists the GitHub issues cleared for automatic fixing |
 | `data.json` | Rooms, doors, pickups, unlocks, shops and pins |
 | `gates.json`, `climbs.json` | Walls, gates and ledges in each room |
 | `extract_art.py` | Copies the map pictures from your game |
-| `test_tracker.py`, `test_logic.py`, `test_helper.py` | Tests: `python -m unittest`. The second needs Node.js and checks that `logic.js` agrees with `tracker.py` |
+| `test_tracker.py`, `test_logic.py`, `test_helper.py`, `test_tickets.py` | Tests: `python -m unittest`. The second needs Node.js and checks that `logic.js` agrees with `tracker.py` |
 
 This is a fan project, not affiliated with Team Cherry. Item links go to [MapGenie](https://mapgenie.io/hollow-knight-silksong/maps/pharloom).
