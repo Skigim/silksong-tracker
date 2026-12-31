@@ -38,7 +38,7 @@ The page also works without `tracker.py`, from any static web host. You load you
 python -m http.server 8770 --bind 127.0.0.1
 ```
 
-Then open <http://127.0.0.1:8770>. To publish it, run `python build_site.py` and put the `site` folder it makes on a host that serves HTTPS. Do not publish the project folder itself: it holds your own settings. The pictures are Team Cherry's, so settle that before publishing them.
+Then open <http://127.0.0.1:8770>. To publish it, run `python build_site.py` and put the `site` folder it makes on a host that serves HTTPS. Do not publish the project folder itself: it holds your own settings. The pictures go on a site of their own, so that a fix to the page never needs them: set its address in `ART` in `index.html`, run `python build_art.py`, and publish the `art-site` folder. They are Team Cherry's, so settle that before publishing them.
 
 ### Live tracking on that page
 
@@ -78,6 +78,7 @@ The map shows only rooms you have visited. To see everything, create `settings.j
 | `save.js` | Reads save files in the browser |
 | `helper.py`, `build_helper.py` | Live tracking for the page on its own, and the script that packs it for download |
 | `build_site.py` | Gathers the files to publish |
+| `build_art.py` | Gathers the pictures to publish, apart from the page |
 | `publish.py` | Tests, pushes, deploys and checks the live site |
 | `tickets.py` | Lists the GitHub issues cleared for automatic fixing |
 | `data.json` | Rooms, doors, pickups, unlocks, shops and pins |

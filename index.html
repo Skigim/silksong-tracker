@@ -143,6 +143,8 @@ const PINS={bench:'Benches',bellway:'Bellways',ventrica:'Ventrica',shop:'Shops',
 const T={left:'Left behind',unknown:'Unconfirmed',new:'In unvisited rooms',taken:'Found'},$=q=>document.querySelector(q),svg=$('#map'),NS='http://www.w3.org/2000/svg';
 // tracker.py marks the page it serves. Anywhere else, the page reads the saves you load and works everything out itself
 const TRACKER='tracker' in document.body.dataset;
+// On this computer the pictures sit beside the page. The public page takes them from their own site, in a folder whose number goes up when they change
+const ART=['127.0.0.1','localhost'].includes(location.hostname)?'':'https://silksong-pickups-art.vercel.app/1/',picture=(n,v)=>`${ART}art/${encodeURIComponent(n)}.png${ART?'':'?v='+v}`;
 let box,home,full=1,last='',room=null,guided='',moved=0,cur;
 const el=(n,a,p,t)=>{const e=n==='svg'?0:p===svg||p.ownerSVGElement?document.createElementNS(NS,n):document.createElement(n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;p.append(e);return e};
 // Screen pixels per map unit, and the map point under a screen point. Worked out from the view, as asking the browser forces a layout
@@ -257,7 +259,7 @@ function draw(s){
   if(last[0]!==String(s.slot)&&s.rooms.length){const x=s.rooms.flatMap(r=>[r[1]-r[3]/2,r[1]+r[3]/2]),y=s.rooms.flatMap(r=>[-r[2]-r[4]/2,-r[2]+r[4]/2]),a=Math.min(...x),b=Math.min(...y);box=[a-.5,b-.5,Math.max(...x)-a+1,Math.max(...y)-b+1];full=box[2];home=box.slice();show()}
   last=key;svg.replaceChildren();$('#lists').replaceChildren();
   const seen=Object.fromEntries(s.rooms.map(r=>[r[0],r[6]]));
-  for(const [n,[x,y,width,height]] of Object.entries(s.art)){let i=pics[n+s.version];if(!i){const src=`art/${encodeURIComponent(n)}.png?v=${s.version}`;i=pics[n+s.version]=el('image',{x,y,width,height,'data-room':n},svg);retry(i,src,u=>i.setAttribute('href',u));i.setAttribute('href',src)}i.setAttribute('class',seen[n]?'':'unseen');svg.append(i)}
+  for(const [n,[x,y,width,height]] of Object.entries(s.art)){let i=pics[n+s.version];if(!i){const src=picture(n,s.version);i=pics[n+s.version]=el('image',{x,y,width,height,'data-room':n},svg);retry(i,src,u=>i.setAttribute('href',u));i.setAttribute('href',src)}i.setAttribute('class',seen[n]?'':'unseen');svg.append(i)}
   el('title',{id:'tip'},svg);markHere();
   const areas={};for(const r of s.rooms)if(s.art[r[0]])(areas[r[5]]??=[]).push(r);
   const mid=v=>v.sort((a,b)=>a-b)[v.length>>1];
@@ -292,16 +294,16 @@ function draw(s){
     items.push({li,uid:h.uid,room:roomOf(h.scene),focus:()=>!focus.kinds.length&&inArea(h),text:norm([h.name,h.uid,'shop',where,...h.stock.map(i=>i.name)].join(' '))})}}
   const pins=s.pins.filter(p=>localStorage['pin-'+p.kind]!=='off');
   if(pins.length){const ul=head('Map pins');for(const p of pins){
-    const shop=p.kind==='shop'&&s.shops.find(h=>h.pin===p.at),name=(shop?`${shop.name}'s shop`:ONE[p.kind])+(p.locked?' (locked)':''),i=el('image',{class:'pin'+(p.locked?' locked':''),href:`pins/${p.kind}.png`,'data-x':p.x,'data-y':p.y},svg);
+    const shop=p.kind==='shop'&&s.shops.find(h=>h.pin===p.at),name=(shop?`${shop.name}'s shop`:ONE[p.kind])+(p.locked?' (locked)':''),i=el('image',{class:'pin'+(p.locked?' locked':''),href:`${ART}pins/${p.kind}.png`,'data-x':p.x,'data-y':p.y},svg);
     svg.insertBefore(i,svg.querySelector('.dot'));el('title',{},i,name);
-    const li=el('li',{},ul);el('img',{src:`pins/${p.kind}.png`,alt:''},li);li.append(name);const r=s.rooms.find(r=>r[0]===p.at),z=r?areaOf(r[5]):'Not on this map';el('small',{},li,z);const choose=shop?shop.choose:()=>setTarget(targetFor(name,{scene:p.room,x:p.x,y:p.y},z,{uid:p.uid}));i.choose=choose;i.onclick=e=>{e.stopPropagation();if(moved<=4)i.choose()};li.onclick=()=>{choose();goTo(p.x,-p.y)};
+    const li=el('li',{},ul);el('img',{src:`${ART}pins/${p.kind}.png`,alt:''},li);li.append(name);const r=s.rooms.find(r=>r[0]===p.at),z=r?areaOf(r[5]):'Not on this map';el('small',{},li,z);const choose=shop?shop.choose:()=>setTarget(targetFor(name,{scene:p.room,x:p.x,y:p.y},z,{uid:p.uid}));i.choose=choose;i.onclick=e=>{e.stopPropagation();if(moved<=4)i.choose()};li.onclick=()=>{choose();goTo(p.x,-p.y)};
     items.push({li,mark:i,at:[p.x,-p.y],pin:true,focus:()=>true,text:norm(`${name} ${p.uid} ${PINS[p.kind]} ${z}`)})}}
   filter();
   showGuide();moveOldCuts(s);
 }
 // Route drawing: search the room art for a path along the floor (dark fill), crossing walls or gaps only where nothing else connects.
 const RES=50,masks={},paths={};
-const mask=(n,src)=>masks[n]??=new Promise(ok=>{const im=new Image();retry(im,src,u=>im.src=u);im.onload=()=>{
+const mask=(n,src)=>masks[n]??=new Promise(ok=>{const im=new Image();if(ART)im.crossOrigin='anonymous';retry(im,src,u=>im.src=u);im.onload=()=>{
   const W=im.width,H=im.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0);
   const d=g.getImageData(0,0,W,H).data,v=new Uint8Array(W*H);let top=0;
   for(let i=0;i<v.length;i++)if(d[i*4+3]>200)top=Math.max(top,d[i*4],d[i*4+1],d[i*4+2]);
@@ -309,7 +311,7 @@ const mask=(n,src)=>masks[n]??=new Promise(ok=>{const im=new Image();retry(im,sr
   ok({W,H,v})};im.src=src});
 // Rooms are picked by the drawing under the cursor, because their bounding boxes overlap
 const ready={};
-const shape=n=>mask(n,`art/${encodeURIComponent(n)}.png?v=${cur.version}`).then(m=>ready[n]=m);
+const shape=n=>mask(n,picture(n,cur.version)).then(m=>ready[n]=m);
 const under=([x,y])=>Object.keys(cur.art).filter(n=>{const [a,b,w,h]=cur.art[n];return x>=a&&y>=b&&x<a+w&&y<b+h});
 function roomAt(at){
   let hit=null;
@@ -319,7 +321,7 @@ function roomAt(at){
 }
 async function findPath(s,g){
   const from=g.line[0],to=g.line.at(-1),names=Object.keys(s.art).filter(n=>g.rooms.includes(s.parent[n]));
-  const ms=await Promise.all(names.map(n=>mask(n,`art/${encodeURIComponent(n)}.png?v=${s.version}`)));
+  const ms=await Promise.all(names.map(n=>mask(n,picture(n,s.version))));
   const xs=[from[0],to[0]],ys=[-from[1],-to[1]];
   for(const n of names){const [x,y,a,b]=s.art[n];xs.push(x,x+a);ys.push(y,y+b)}
   const X=Math.min(...xs)-.1,Y=Math.min(...ys)-.1,W=Math.ceil((Math.max(...xs)-X+.1)*RES),H=Math.ceil((Math.max(...ys)-Y+.1)*RES),N=W*H;
@@ -546,7 +548,7 @@ svg.onpointermove=e=>{
   view()};
 $('#zin').onclick=()=>box&&zoomAt(W/2,H/2,.67);$('#zout').onclick=()=>box&&zoomAt(W/2,H/2,1.5);$('#fit').onclick=()=>{if(!home)return;$('#follow').checked=false;box=home.slice();view()};
 new ResizeObserver(()=>{W=svg.clientWidth||1;H=svg.clientHeight||1;size()}).observe(svg);W=svg.clientWidth||1;H=svg.clientHeight||1;
-for(const k in PINS){const l=el('label',{class:'tick'},$('#pins')),b=el('input',{type:'checkbox'},l);b.checked=localStorage['pin-'+k]!=='off';el('img',{src:`pins/${k}.png`,alt:''},l);l.append(' '+PINS[k]);b.onchange=()=>{localStorage['pin-'+k]=b.checked?'on':'off';last=last[0];if(cur)draw(cur)}}
+for(const k in PINS){const l=el('label',{class:'tick'},$('#pins')),b=el('input',{type:'checkbox'},l);b.checked=localStorage['pin-'+k]!=='off';el('img',{src:`${ART}pins/${k}.png`,alt:''},l);l.append(' '+PINS[k]);b.onchange=()=>{localStorage['pin-'+k]=b.checked?'on':'off';last=last[0];if(cur)draw(cur)}}
 $('#act3').onchange=()=>{ruins=$('#act3').checked;last=last[0];if(cur)draw(cur)};$('#hide').checked=localStorage.hide==='1';$('#hide').onchange=()=>{localStorage.hide=$('#hide').checked?'1':'';filter()};$('#q').oninput=filter;$('#q').onkeydown=e=>{if(e.key==='Escape'){$('#q').value='';filter()}else if(e.key==='Enter')$('#lists li:not([hidden]):not(.stock li)')?.click()};
 const menu=$('#menu'),openMenu=()=>{if(!menu.open)menu.showModal()};$('#menub').onclick=openMenu;$('#mclose').onclick=()=>menu.close();
 // A click outside closes the menu, but not a drag that began inside it. On a first visit there is nothing behind it
