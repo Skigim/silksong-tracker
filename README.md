@@ -38,15 +38,14 @@ The page also works without `tracker.py`, from any static web host. You load you
 python -m http.server 8770 --bind 127.0.0.1
 ```
 
-Then open <http://127.0.0.1:8770>. A host needs `index.html`, `logic.js`, `save.js`, the three data files, `art/` and `pins/`, and must serve them over HTTPS. The pictures are Team Cherry's, so settle that before publishing them.
+Then open <http://127.0.0.1:8770>. To publish it, run `python build_site.py` and put the `site` folder it makes on a host that serves HTTPS. Do not publish the project folder itself: it holds your own settings. The pictures are Team Cherry's, so settle that before publishing them.
 
 ### Live tracking on that page
 
 A visitor can add live tracking with a small download, which needs no Python. It sends the running game's position and records to the page, and to nothing else. To build it:
 
 1. Add the page's address to `SITES` in `helper.py`, such as `https://example.com`. The helper refuses every other site.
-2. Run `python build_helper.py`, using Python from python.org.
-3. Put the `silksong-live.zip` it makes beside `index.html` on the host.
+2. Run `python build_site.py` with Python from python.org, and publish `site` again. It includes the download.
 
 The local address above is allowed already, so you can also run `python helper.py` and press "Connect to the game". Chrome asks visitors before it lets a site reach their computer.
 
@@ -79,6 +78,7 @@ The map shows only rooms you have visited. To see everything, create `settings.j
 | `logic.js` | The rules from `tracker.py`, for the page on its own |
 | `save.js` | Reads save files in the browser |
 | `helper.py`, `build_helper.py` | Live tracking for the page on its own, and the script that packs it for download |
+| `build_site.py` | Gathers the files to publish |
 | `data.json` | Rooms, doors, pickups, unlocks, shops and pins |
 | `gates.json`, `climbs.json` | Walls, gates and ledges in each room |
 | `extract_art.py` | Copies the map pictures from your game |

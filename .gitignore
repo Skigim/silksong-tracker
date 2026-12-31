@@ -11,5 +11,9 @@ removed.json
 removed.tmp
 settings.json
 
-# Built by build_helper.py
+# Built by build_helper.py and build_site.py
 silksong-live.zip
+site/
+
+# Vercel's link to its project
+.vercel/

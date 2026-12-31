@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import live
 
 PORT = 8766
-SITES = {'http://127.0.0.1:8770'}  # add the public page's address here before building the download
+SITES = {'http://127.0.0.1:8770', 'https://silksong-pickups.vercel.app'}  # the local test address and the public page
 
 
 def records():
