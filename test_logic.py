@@ -83,7 +83,7 @@ def random_save(r):
 
 def random_options(r, save):
     p = r.choice([p for p in D['pickups'] if p['x'] is not None])
-    return {'origin': r.choice([None, r.choice(save['playerData']['scenesVisited'])]), 'been': r.random() < .3, 'ride': r.random() < .6, 'everything': r.random() < .4,
+    return {'been': r.random() < .3, 'ride': r.random() < .6, 'everything': r.random() < .4,
             'target': r.choice([None, {'scene': p['scene'], 'x': p['x'], 'y': p['y'], 'needs': p['needs']}])}
 
 
@@ -101,7 +101,7 @@ class Page(Isolated):
         self.swap(tracker, 'WALKED', {1: {room.lower() for room in options.get('walked', ())}})
         self.swap(tracker, 'SEEN', {})
         to = options['target'] and {'label': '', 'zone': '', 'marker': None, 'status': 'left', **options['target']}
-        out = json.loads(json.dumps(tracker.state(1, options['origin'], to, options['been'], options['ride'])))
+        out = json.loads(json.dumps(tracker.state(1, to, options['been'], options['ride'])))
         for p in out['pickups']:
             p.pop('wants', None)
             p.setdefault('unlock', False)
@@ -142,7 +142,7 @@ class Page(Isolated):
             w, h = D['size'].get(room, (40, 40))
             spot = {'slot': 1, 'room': room.upper(), 'x': r.uniform(0, w), 'y': r.uniform(0, h)}
             walked = r.sample(sorted(D['rooms']), 3) + ([room] if room in D['rooms'] else [])
-            cases += [(save, random_options(r, save) | {'spot': spot, 'walked': walked, 'origin': origin}) for origin in (None, 'Tut_01')]
+            cases.append((save, random_options(r, save) | {'spot': spot, 'walked': walked}))
         self.compare(cases)
 
     def test_saves_on_this_computer(self):
@@ -152,7 +152,7 @@ class Page(Isolated):
                 save = tracker.load_slot(slot)[1]
             except FileNotFoundError:
                 continue
-            cases += [(save, {'origin': None, 'been': False, 'ride': True, 'everything': False, 'target': None}), (save, random_options(r, save) | {'everything': True})]
+            cases += [(save, {'been': False, 'ride': True, 'everything': False, 'target': None}), (save, random_options(r, save) | {'everything': True})]
         if not cases:
             self.skipTest('no saves here')
         self.compare(cases)

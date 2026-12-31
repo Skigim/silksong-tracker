@@ -701,19 +701,17 @@ def revision(slot, save):
     return zlib.crc32(json.dumps([shops(save['playerData'], visited, show_all()), stations(save['playerData']), ways.able, gates, sorted(visited), [[p['label'], p['status'], p['missing'], p['scene'], p['x'], p['y']] for p in pickups], [[p['at'], p['locked']] for p in pins]]).encode())
 
 
-def state(slot, origin=None, target=None, been=False, ride=False):
+def state(slot, target=None, been=False, ride=False):
     now = here_now()
     mtime, save = records(slot)
     pd = save['playerData']
     visited, shown, bools, pickups = found(slot, save)
     last = start_in(pd['respawnScene'], pd['respawnMarkerName'])
-    tracking = not origin and bool(now) and now['slot'] == slot and bool(now['at'])
+    tracking = bool(now) and now['slot'] == slot and bool(now['at'])
     if tracking:
         start = now['room'], (now['x'], now['y']), False
     else:
-        start = start_in(origin) if origin else last
-        if start and last and start[0] == last[0]:
-            start = last
+        start = last
     ways = Passages(pd, bools, visited)
     if target:  # a listed item knows more about what it needs than the page sends
         target |= next(({'missing': p['missing']} for p in pickups if (p['scene'], p['x'], p['y']) == (target['scene'], target['x'], target['y'])), {})
@@ -775,13 +773,12 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == '/state':
             try:
                 query = parse_qs(url.query)
-                origin = query.get('room', [None])[0]
                 target = None
                 if 'to' in query:
                     to = json.loads(query['to'][0])
                     target = {'label': '', 'zone': '', 'marker': None, 'status': 'left', 'scene': to['scene'], 'x': float(to['x']), 'y': float(to['y']),
                               'needs': ''.join(c for c in to.get('needs') or '' if c in ABILITIES or c == '/')}
-                body = json.dumps(state(int(query.get('slot', ['1'])[0]), origin, target, 'been' in query, 'ride' in query)).encode()
+                body = json.dumps(state(int(query.get('slot', ['1'])[0]), target, 'been' in query, 'ride' in query)).encode()
             except Exception as e:
                 code, body = 500, json.dumps({'error': f'{type(e).__name__}: {e}'}).encode()
         else:

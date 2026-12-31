@@ -548,12 +548,11 @@ export function makeTracker(DATA, GATES, CLIMBS) {
     return {...spot, at: has(DATA.size, room) ? toMap(room, spot.x, spot.y) : null, room: room ?? spot.room, mapped: room ?? null};
   }
 
-  /** Everything the page draws. here is a result of place, and walked the rooms entered since the save was made. origin is a room to start from, target a place to lead to; been keeps routes to visited rooms, ride allows stations, everything lifts the spoiler filter. */
-  function state(save, {origin = null, target = null, been = false, ride = false, everything = false, here = null, walked = []} = {}) {
+  /** Everything the page draws. here is a result of place, and walked the rooms entered since the save was made. target is a place to lead to; been keeps routes to visited rooms, ride allows stations, everything lifts the spoiler filter. */
+  function state(save, {target = null, been = false, ride = false, everything = false, here = null, walked = []} = {}) {
     const pd = save.playerData, {visited, shown, bools, pickups} = found(save, everything, walked), last = startIn(pd.respawnScene, pd.respawnMarkerName);
-    const tracking = !origin && !!here?.at;
-    let start = tracking ? [here.room, [here.x, here.y], false] : origin ? startIn(origin) : last;
-    if (!tracking && start && last && start[0] === last[0]) start = last;
+    const tracking = !!here?.at;
+    const start = tracking ? [here.room, [here.x, here.y], false] : last;
     const ways = new Passages(pd, bools, visited), allowed = new Set(been && start ? [...visited, start[0].toLowerCase()] : shown), stops = ride ? stations(pd) : [];
     if (!pd.blackThreadWorld) for (const name of DATA.act3.in) allowed.delete(name.toLowerCase()); // the ruins do not exist before Act 3
     const lead = list => start ? guide(pd, visited, allowed, list, start, ways, stops) : [];

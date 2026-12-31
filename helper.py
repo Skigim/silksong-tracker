@@ -71,7 +71,7 @@ if __name__ == '__main__':
         server = Server(('127.0.0.1', PORT), Handler)
     except OSError:
         raise SystemExit('Live tracking could not start. It may be running already, in another window.')
-    print('Live tracking is on. Go back to the map page and press "Connect to the game".\nClose this window to stop.', flush=True)
+    print('Live tracking is on. Go back to the map page and press "Go live".\nClose this window to stop.', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

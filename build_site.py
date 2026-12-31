@@ -2,10 +2,14 @@
 import json, shutil
 from pathlib import Path
 
-import build_helper, helper
+import helper
 
 HERE = Path(__file__).parent
 PAGE = ['index.html', 'logic.js', 'save.js', 'data.json', 'gates.json', 'climbs.json']
+
+
+# Browsers may keep pictures for a week. The page asks for the map's by a new address after each publish
+HEADERS = {'headers': [{'source': f'/{folder}/(.*)', 'headers': [{'key': 'Cache-Control', 'value': 'public, max-age=604800'}]} for folder in ('art', 'pins')]}
 
 
 def build(site):
@@ -19,7 +23,7 @@ def build(site):
     for name in names:
         (site / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(HERE / name, site / name)
-    build_helper.build(site / 'silksong-live.zip')
+    (site / 'vercel.json').write_text(json.dumps(HEADERS, indent=2), encoding='utf-8')
     return len(names) + 1
 
 

@@ -42,12 +42,11 @@ Then open <http://127.0.0.1:8770>. To publish it, run `python build_site.py` and
 
 ### Live tracking on that page
 
-A visitor can add live tracking with a small download, which needs no Python. It sends the running game's position and records to the page, and to nothing else. To build it:
+A visitor can add live tracking by running `helper.py`. It sends the running game's position and records to the page, and to nothing else. To allow your page, add the page's address to `SITES` in `helper.py`, such as `https://example.com`. The helper refuses every other site.
 
-1. Add the page's address to `SITES` in `helper.py`, such as `https://example.com`. The helper refuses every other site.
-2. Run `python build_site.py` with Python from python.org, and publish `site` again. It includes the download.
+`python build_helper.py` packs it into `silksong-live.zip`, which needs no Python. The site does not offer that file, because Microsoft Defender mistakes it for malware and deletes it.
 
-The local address above is allowed already, so you can also run `python helper.py` and press "Connect to the game". Chrome asks visitors before it lets a site reach their computer.
+The local address above is allowed already, so you can also run `python helper.py` and press "Go live". Chrome asks visitors before it lets a site reach their computer.
 
 ## Spoilers
 
@@ -65,7 +64,7 @@ The map shows only rooms you have visited. To see everything, create `settings.j
 ## Limits
 
 - Built for game version 1.1.33404. A patch may move items or break the live reading.
-- Climbs are estimated from room layouts, so a route may be wrong. "Remove from Nearest" hides any item that misleads you.
+- Climbs are estimated from room layouts, so a route may be wrong. "Hide" on an item keeps it out of Nearest.
 - Distances are estimates.
 
 ## Files
